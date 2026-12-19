@@ -346,7 +346,7 @@ button {
   font-size: 13px;
 }
 
-/* DISCOVER PANEL */
+/* PEOPLE TO DISCOVER */
 
 .discover-panel {
   padding: 20px;
@@ -354,58 +354,138 @@ button {
   border: 1px solid #302a45;
   background: #1c1a2d;
   height: fit-content;
+  min-width: 0;
 }
 
 .person-card {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 0;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 0;
   border-bottom: 1px solid #302a45;
+  min-width: 0;
 }
 
 .person-avatar {
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  flex: 0 0 48px;
   display: grid;
   place-items: center;
   border-radius: 50%;
   background: #39304f;
-  font-size: 21px;
+  font-size: 23px;
+  margin-top: 1px;
 }
 
 .person-info {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
   min-width: 0;
+  text-align: left;
 }
 
-.person-info strong {
-  font-size: 13px;
+.person-info .person-name {
+  display: block;
+  width: 100%;
+  color: #f5f3ff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
 }
 
-.person-info span,
-.person-info small {
+.person-info .person-username {
+  display: block;
+  color: #928ba8;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.person-social-stats {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  margin-top: 5px;
+}
+
+.person-social-stats span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   color: #928ba8;
   font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.person-social-stats strong {
+  color: #f5f3ff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.person-info .person-mutuals {
+  display: block;
+  margin-top: 4px;
+  color: #928ba8;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.person-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding-top: 4px;
 }
 
 .follow-button {
   border: none;
   background: #8e75d6;
   color: white;
-  padding: 8px 10px;
+  padding: 9px 11px;
   border-radius: 9px;
   font-size: 11px;
+  white-space: nowrap;
+}
+
+.follow-button:hover {
+  background: #a18ae8;
 }
 
 .dismiss-button {
+  width: 22px;
+  height: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
   background: transparent;
   border: none;
   color: #807995;
+  flex: 0 0 22px;
 }
+
+.dismiss-button:hover {
+  color: #f5f3ff;
+}
+
+/* DISCOVER PROMO */
 
 .panel-promo {
   margin-top: 23px;
@@ -713,6 +793,69 @@ button {
   font-size: 10px;
 }
 
+/* SEPARATE CATEGORIES PAGE */
+
+.categories-page {
+  max-width: 1200px;
+  margin: auto;
+  width: 100%;
+}
+
+.categories-page-header {
+  margin-bottom: 30px;
+}
+
+.categories-back-button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  margin-bottom: 28px;
+  border: 1px solid #39304f;
+  border-radius: 10px;
+  background: #211e33;
+  color: #c7b4f4;
+  font-size: 13px;
+  transition: 0.2s;
+}
+
+.categories-back-button:hover {
+  background: #34294c;
+  border-color: #9072ce;
+}
+
+.categories-page-header .eyebrow {
+  margin-bottom: 10px;
+}
+
+.categories-page-header h1 {
+  font-size: 30px;
+  margin: 12px 0 8px;
+  color: #f5f3ff;
+}
+
+.categories-page-header > p:last-child {
+  color: #a9a1bb;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.categories-page .category-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.categories-page .category-card {
+  min-height: 115px;
+  border-radius: 16px;
+}
+
+.categories-page .category-card svg {
+  width: 25px;
+  height: 25px;
+}
+
 /* PLACEHOLDER PAGES */
 
 .placeholder-page {
@@ -775,12 +918,20 @@ button {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .categories-page .category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .trending-grid {
     grid-template-columns: 1fr;
   }
 
   .community-grid {
     grid-template-columns: 1fr;
+  }
+
+  .categories-page-header h1 {
+    font-size: 25px;
   }
 }
 
