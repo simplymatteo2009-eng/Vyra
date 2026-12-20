@@ -11,7 +11,268 @@ import {
   Link, ImagePlus, TrendingUp, PanelLeft, PanelLeftClose, Volume2,
   Mic, Smile, Pin, ChevronDown, MoreHorizontal
 } from "lucide-react";
+import { supabase } from "./supabaseClient";
 import "./App.css";
+
+/* =========================================
+   AUTHENTICATION SCREEN
+========================================= */
+
+function AuthScreen({ onLogin, onSignup, loading, error, message }) {
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
+  const [displayName, setDisplayName] = useState("");
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+
+    if (mode === "signup") {
+      onSignup({ email, password, username, displayName });
+    } else {
+      onLogin({ email, password });
+    }
+  };
+
+  return (
+    <div className="vyra-auth-page">
+      <style>{`
+        .vyra-auth-page {
+          min-height: 100vh;
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 30px 18px;
+          background:
+            radial-gradient(ellipse at 15% 15%, rgba(151,105,214,.24), transparent 42%),
+            radial-gradient(ellipse at 85% 85%, rgba(194,133,210,.18), transparent 42%),
+            var(--bg, #100d19);
+          color: var(--text, #f5efff);
+          font-family: 'DM Sans', sans-serif;
+        }
+        .vyra-auth-card {
+          width: 100%;
+          max-width: 440px;
+          padding: 42px;
+          border-radius: 28px;
+          border: 1px solid rgba(190,155,235,.2);
+          background: rgba(31,24,46,.88);
+          box-shadow: 0 25px 90px rgba(0,0,0,.28);
+          backdrop-filter: blur(20px);
+        }
+        .vyra-auth-brand {
+          text-align: center;
+          margin-bottom: 30px;
+        }
+        .vyra-auth-brand-mark {
+          width: 62px;
+          height: 62px;
+          display: grid;
+          place-items: center;
+          margin: 0 auto 13px;
+          border-radius: 21px;
+          background: linear-gradient(145deg,#a98add,#7655ae);
+          color: white;
+          font-size: 32px;
+          box-shadow: 0 8px 28px rgba(153,112,210,.3);
+        }
+        .vyra-auth-brand h1 {
+          margin: 0;
+          font-family: 'Playfair Display', serif;
+          font-size: 36px;
+          color: #f6edff;
+        }
+        .vyra-auth-brand p {
+          margin: 7px 0 0;
+          color: #b9a9ce;
+          font-size: 13px;
+        }
+        .vyra-auth-card h2 {
+          margin: 0 0 7px;
+          color: #f6edff;
+          font-size: 23px;
+        }
+        .vyra-auth-subtitle {
+          color: #b9a9ce;
+          font-size: 13px;
+          margin-bottom: 24px;
+        }
+        .vyra-auth-field {
+          display: block;
+          margin-bottom: 16px;
+        }
+        .vyra-auth-field span {
+          display: block;
+          margin-bottom: 8px;
+          color: #ded0ef;
+          font-size: 12px;
+          font-weight: 700;
+        }
+        .vyra-auth-field input {
+          width: 100%;
+          box-sizing: border-box;
+          padding: 13px 15px;
+          border-radius: 13px;
+          outline: none;
+          border: 1px solid rgba(190,155,235,.22);
+          background: rgba(16,13,27,.75);
+          color: #f7f0ff;
+          font: inherit;
+          font-size: 14px;
+          transition: .2s;
+        }
+        .vyra-auth-field input:focus {
+          border-color: #ae8bdf;
+          box-shadow: 0 0 0 3px rgba(174,139,223,.12);
+        }
+        .vyra-auth-submit {
+          width: 100%;
+          border: 0;
+          border-radius: 14px;
+          padding: 14px;
+          margin-top: 7px;
+          color: white;
+          background: linear-gradient(120deg,#a887d9,#7956b6);
+          font: inherit;
+          font-weight: 800;
+          cursor: pointer;
+          transition: .2s;
+        }
+        .vyra-auth-submit:hover { filter: brightness(1.1); transform: translateY(-1px); }
+        .vyra-auth-submit:disabled { opacity: .6; cursor: wait; transform: none; }
+        .vyra-auth-switch {
+          text-align: center;
+          margin: 22px 0 0;
+          color: #b9a9ce;
+          font-size: 13px;
+        }
+        .vyra-auth-switch button {
+          border: 0;
+          background: none;
+          color: #c5a5f2;
+          font: inherit;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .vyra-auth-error, .vyra-auth-message {
+          padding: 12px 14px;
+          margin-bottom: 17px;
+          border-radius: 12px;
+          font-size: 13px;
+          line-height: 1.5;
+        }
+        .vyra-auth-error {
+          color: #ffd0dc;
+          background: rgba(190,70,110,.15);
+          border: 1px solid rgba(220,100,140,.25);
+        }
+        .vyra-auth-message {
+          color: #e1d1ff;
+          background: rgba(145,105,205,.15);
+          border: 1px solid rgba(175,140,225,.25);
+        }
+        @media(max-width:480px) {
+          .vyra-auth-card { padding: 30px 23px; }
+        }
+      `}</style>
+
+      <div className="vyra-auth-card">
+        <div className="vyra-auth-brand">
+          <div className="vyra-auth-brand-mark">✦</div>
+          <h1>vyra.</h1>
+          <p>Discover. Create. Belong.</p>
+        </div>
+
+        <h2>{mode === "login" ? "Welcome back ♡" : "Find your place ♡"}</h2>
+        <p className="vyra-auth-subtitle">
+          {mode === "login"
+            ? "Sign in to return to your Vyra world."
+            : "Create an account and make Vyra yours."}
+        </p>
+
+        {error && <div className="vyra-auth-error">{error}</div>}
+        {message && <div className="vyra-auth-message">{message}</div>}
+
+        <form onSubmit={handleSubmit}>
+          {mode === "signup" && (
+            <>
+              <label className="vyra-auth-field">
+                <span>USERNAME</span>
+                <input
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  placeholder="Choose a username"
+                  required
+                  minLength={3}
+                  maxLength={24}
+                  autoComplete="username"
+                />
+              </label>
+
+              <label className="vyra-auth-field">
+                <span>DISPLAY NAME</span>
+                <input
+                  value={displayName}
+                  onChange={(event) => setDisplayName(event.target.value)}
+                  placeholder="What should people call you?"
+                  maxLength={40}
+                  autoComplete="name"
+                />
+              </label>
+            </>
+          )}
+
+          <label className="vyra-auth-field">
+            <span>EMAIL</span>
+            <input
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              required
+              autoComplete="email"
+            />
+          </label>
+
+          <label className="vyra-auth-field">
+            <span>PASSWORD</span>
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Enter your password"
+              required
+              minLength={6}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+            />
+          </label>
+
+          <button className="vyra-auth-submit" type="submit" disabled={loading}>
+            {loading
+              ? "Please wait..."
+              : mode === "login"
+                ? "Sign in"
+                : "Create account"}
+          </button>
+        </form>
+
+        <p className="vyra-auth-switch">
+          {mode === "login" ? "New to Vyra? " : "Already have an account? "}
+          <button
+            type="button"
+            onClick={() => {
+              setMode(mode === "login" ? "signup" : "login");
+            }}
+          >
+            {mode === "login" ? "Create an account" : "Sign in"}
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /* =========================================
    DATA
@@ -51,28 +312,18 @@ const people = [
 
 const initialPosts = [
   {
-    user: "Luna",
-    username: "@lunaa",
-    avatar: "🌙",
+    user: "Luna", username: "@lunaa", avatar: "🌙",
     time: "2 hours ago",
     text: "Little moments that make life feel magical. ✨",
-    likes: 245,
-    comments: 38,
-    views: 1200,
-    image: "🌷",
-    imageClass: "flower-art",
+    likes: 245, comments: 38, views: 1200,
+    image: "🌷", imageClass: "flower-art",
   },
   {
-    user: "Alex",
-    username: "@alexplays",
-    avatar: "🪐",
+    user: "Alex", username: "@alexplays", avatar: "🪐",
     time: "4 hours ago",
     text: "What's everyone's favorite game right now?",
-    likes: 189,
-    comments: 52,
-    views: 980,
-    image: "🎮",
-    imageClass: "gaming-art",
+    likes: 189, comments: 52, views: 980,
+    image: "🎮", imageClass: "gaming-art",
   },
 ];
 
@@ -90,8 +341,7 @@ const communities = [
 
 const serverInformation = {
   Music: {
-    icon: "🎧",
-    description: "A place for music lovers.",
+    icon: "🎧", description: "A place for music lovers.",
     channels: [
       { category: "WELCOME", items: ["welcome", "announcements", "rules"] },
       { category: "MUSIC", items: ["general", "song-recommendations", "new-releases", "playlists"] },
@@ -107,8 +357,7 @@ const serverInformation = {
     ],
   },
   Gaming: {
-    icon: "🎮",
-    description: "Find gaming friends and share your adventures.",
+    icon: "🎮", description: "Find gaming friends and share your adventures.",
     channels: [
       { category: "WELCOME", items: ["welcome", "announcements", "rules"] },
       { category: "GAMING", items: ["general", "looking-for-a-game", "game-recommendations", "screenshots"] },
@@ -124,8 +373,7 @@ const serverInformation = {
     ],
   },
   "Art & Creativity": {
-    icon: "🎨",
-    description: "A cozy space to share your creativity.",
+    icon: "🎨", description: "A cozy space to share your creativity.",
     channels: [
       { category: "WELCOME", items: ["welcome", "announcements", "rules"] },
       { category: "CREATIVITY", items: ["general", "art-sharing", "work-in-progress", "inspiration"] },
@@ -140,8 +388,7 @@ const serverInformation = {
     ],
   },
   Cloud: {
-    icon: "☁️",
-    description: "A cozy place to meet new people.",
+    icon: "☁️", description: "A cozy place to meet new people.",
     channels: [
       { category: "WELCOME", items: ["welcome", "announcements", "rules"] },
       { category: "HANGOUT", items: ["general", "introductions", "daily-chat", "memes"] },
@@ -222,18 +469,9 @@ const trendingTags = ["#billieeilish", "#gaming", "#aesthetic", "#cats", "#art"]
 ========================================= */
 
 function ServerView({
-  community,
-  channel,
-  setChannel,
-  messages,
-  onSend,
-  onBack,
-  expanded,
-  setExpanded,
-  onNavigate,
-  onSwitchServer,
-  theme,
-  toggleTheme,
+  community, channel, setChannel, messages, onSend, onBack,
+  expanded, setExpanded, onNavigate, onSwitchServer,
+  theme, toggleTheme, profile, onSignOut,
 }) {
   const [draft, setDraft] = useState("");
   const [showMembers, setShowMembers] = useState(true);
@@ -241,6 +479,9 @@ function ServerView({
   const server = serverInformation[community] || serverInformation.Cloud;
   const currentCommunity = communities.find((item) => item.name === community);
   const currentMessages = messages[channel] || [];
+  const displayName = profile?.display_name || profile?.username || "You";
+  const avatar = profile?.avatar || "✦";
+  const username = profile?.username ? `@${profile.username}` : "";
 
   const sendMessage = (event) => {
     event.preventDefault();
@@ -279,8 +520,7 @@ function ServerView({
             <p className="server-nav-label">MAIN MENU</p>
             {regularNav.map(({ name, icon: Icon }) => (
               <button key={name} onClick={() => onNavigate(name)}>
-                <Icon size={19} />
-                <span>{name}</span>
+                <Icon size={19} /><span>{name}</span>
               </button>
             ))}
 
@@ -305,8 +545,8 @@ function ServerView({
 
             <div className="server-nav-bottom">
               <button onClick={() => onNavigate("Profile")}>
-                <span className="server-mini-avatar">🌙</span>
-                <span><strong>Luna ♡</strong><small>@luna.vyra</small></span>
+                <span className="server-mini-avatar">{avatar}</span>
+                <span><strong>{displayName}</strong><small>{username}</small></span>
               </button>
               <button className="server-theme-button" onClick={toggleTheme}>
                 {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
@@ -332,7 +572,7 @@ function ServerView({
               </button>
             ))}
             <div className="server-compact-bottom">
-              <button title="Your profile" onClick={() => onNavigate("Profile")}>🌙</button>
+              <button title="Your profile" onClick={() => onNavigate("Profile")}>{avatar}</button>
               <button title="Change theme" onClick={toggleTheme}>
                 {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
               </button>
@@ -389,13 +629,12 @@ function ServerView({
         </div>
 
         <div className="server-user-controls">
-          <div className="server-user-avatar">🌙</div>
+          <div className="server-user-avatar">{avatar}</div>
           <div className="server-user-info">
-            <strong>Luna ♡</strong>
+            <strong>{displayName}</strong>
             <small>Online</small>
           </div>
-          <button title="Mute microphone"><Mic size={17} /></button>
-          <button title="User settings"><Settings size={17} /></button>
+          <button title="Sign out" onClick={onSignOut}><Settings size={17} /></button>
         </div>
       </aside>
 
@@ -469,8 +708,7 @@ function ServerView({
             {server.members.filter((member) => member.status === "online").map((member) => (
               <div className="server-member" key={member.name}>
                 <div className="server-member-avatar">
-                  {member.avatar}
-                  <span className="member-online-indicator" />
+                  {member.avatar}<span className="member-online-indicator" />
                 </div>
                 <div>
                   <strong>{member.name}</strong>
@@ -503,6 +741,162 @@ function ServerView({
 ========================================= */
 
 function App() {
+  /* AUTH STATE */
+  const [authUser, setAuthUser] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authMessage, setAuthMessage] = useState("");
+
+  const loadProfile = async (user) => {
+    if (!user) {
+      setProfile(null);
+      return;
+    }
+
+    const metadata = user.user_metadata || {};
+
+    const fallbackProfile = {
+      id: user.id,
+      username: metadata.username || user.email?.split("@")[0] || "user",
+      display_name: metadata.display_name || metadata.username || "New user",
+      avatar: metadata.avatar || "✦",
+      bio: metadata.bio || "",
+    };
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Profile loading error:", error);
+      setProfile(fallbackProfile);
+      return;
+    }
+
+    setProfile({ ...fallbackProfile, ...(data || {}) });
+  };
+
+  useEffect(() => {
+    let active = true;
+
+    const initializeAuth = async () => {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (error) {
+        console.error("Session loading error:", error);
+      }
+
+      if (!active) return;
+
+      const user = data?.session?.user || null;
+      setAuthUser(user);
+
+      if (user) {
+        await loadProfile(user);
+      } else {
+        setProfile(null);
+      }
+
+      if (active) setAuthLoading(false);
+    };
+
+    initializeAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+
+      const user = session?.user || null;
+      setAuthUser(user);
+
+      if (!user) {
+        setProfile(null);
+        setAuthLoading(false);
+        return;
+      }
+
+      // Avoid running Supabase queries directly inside the auth callback.
+      setTimeout(() => {
+        if (active) loadProfile(user);
+      }, 0);
+
+      setAuthLoading(false);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleLogin = async ({ email, password }) => {
+    setAuthSubmitting(true);
+    setAuthError("");
+    setAuthMessage("");
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+
+    if (error) setAuthError(error.message);
+
+    setAuthSubmitting(false);
+  };
+
+  const handleSignup = async ({ email, password, username, displayName }) => {
+    setAuthSubmitting(true);
+    setAuthError("");
+    setAuthMessage("");
+
+    const cleanUsername = username.trim().replace(/^@/, "").toLowerCase();
+
+    if (!/^[a-z0-9_.]{3,24}$/.test(cleanUsername)) {
+      setAuthError("Usernames must be 3–24 characters and use only letters, numbers, underscores, or periods.");
+      setAuthSubmitting(false);
+      return;
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: {
+          username: cleanUsername,
+          display_name: displayName.trim() || cleanUsername,
+        },
+      },
+    });
+
+    if (error) {
+      setAuthError(error.message);
+    } else if (data.session) {
+      setAuthMessage("Your account has been created!");
+    } else {
+      setAuthMessage("Account created! Check your email for a confirmation link, then sign in.");
+    }
+
+    setAuthSubmitting(false);
+  };
+
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error("Sign out error:", error);
+      setAuthError(error.message);
+    } else {
+      setAuthUser(null);
+      setProfile(null);
+      setActiveTab("Home");
+    }
+  };
+
+  /* APP STATE */
   const [activeTab, setActiveTab] = useState("Home");
   const [theme, setTheme] = useState("dark");
   const [trendingTab, setTrendingTab] = useState("Posts");
@@ -538,6 +932,11 @@ function App() {
   const [serverSidebarExpanded, setServerSidebarExpanded] = useState(true);
   const [previousTab, setPreviousTab] = useState("Home");
   const [serverMessages, setServerMessages] = useState(initialServerMessages);
+
+  const currentUserName = profile?.display_name || profile?.username || "You";
+  const currentUsername = profile?.username ? `@${profile.username}` : "@user";
+  const currentAvatar = profile?.avatar || "✦";
+  const currentBio = profile?.bio || "Welcome to my little corner of Vyra. ♡";
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -581,11 +980,11 @@ function App() {
   const sendServerMessage = (channel, text) => {
     const newMessage = {
       id: Date.now(),
-      user: "Luna",
-      avatar: "🌙",
+      user: currentUserName,
+      avatar: currentAvatar,
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       text,
-      role: "Owner",
+      role: "Member",
     };
 
     setServerMessages((previous) => ({
@@ -671,9 +1070,9 @@ function App() {
 
     const newPost = {
       id: Date.now(),
-      user: "Luna",
-      username: "@luna.vyra",
-      avatar: "🌙",
+      user: currentUserName,
+      username: currentUsername,
+      avatar: currentAvatar,
       time: "Just now",
       text: postText.trim(),
       likes: 0,
@@ -704,13 +1103,8 @@ function App() {
      COMMENTS
   ========================================= */
 
-  const openComments = (post) => {
-    setActiveCommentsPost(post);
-  };
-
-  const closeComments = () => {
-    setActiveCommentsPost(null);
-  };
+  const openComments = (post) => setActiveCommentsPost(post);
+  const closeComments = () => setActiveCommentsPost(null);
 
   const submitComment = (event, postId) => {
     event.preventDefault();
@@ -720,8 +1114,8 @@ function App() {
 
     const newComment = {
       id: Date.now(),
-      user: "Luna",
-      avatar: "🌙",
+      user: currentUserName,
+      avatar: currentAvatar,
       text,
       time: "Just now",
     };
@@ -805,6 +1199,31 @@ function App() {
     { name: "Messages", icon: MessageCircle },
   ];
 
+  /* AUTH GATE */
+  if (authLoading) {
+    return (
+      <div className="vyra-auth-page">
+        <div className="vyra-auth-brand">
+          <div className="vyra-auth-brand-mark">✦</div>
+          <h1>vyra.</h1>
+          <p>Loading your world...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authUser) {
+    return (
+      <AuthScreen
+        onLogin={handleLogin}
+        onSignup={handleSignup}
+        loading={authSubmitting}
+        error={authError}
+        message={authMessage}
+      />
+    );
+  }
+
   return (
     <div className={`app-shell ${theme === "light" ? "light-mode" : ""}`}>
       {activeTab === "Server" && activeCommunity ? (
@@ -821,13 +1240,14 @@ function App() {
           onSwitchServer={switchServer}
           theme={theme}
           toggleTheme={toggleTheme}
+          profile={profile}
+          onSignOut={handleSignOut}
         />
       ) : (
         <>
           <aside className={`sidebar ${showMobileMenu ? "mobile-open" : ""}`}>
             <button className="brand-mark" onClick={() => navigate("Home")} title="Vyra home">
-              <span>✦</span>
-              <strong>vyra.</strong>
+              <span>✦</span><strong>vyra.</strong>
             </button>
 
             <nav className="sidebar-navigation">
@@ -850,17 +1270,19 @@ function App() {
 
             <div className="sidebar-profile">
               <button className="sidebar-profile-button" onClick={() => navigate("Profile")}>
-                <span className="sidebar-profile-avatar">🌙</span>
+                <span className="sidebar-profile-avatar">{currentAvatar}</span>
                 <span className="sidebar-profile-name">
-                  <strong>Luna ♡</strong>
-                  <small>@luna.vyra</small>
+                  <strong>{currentUserName}</strong>
+                  <small>{currentUsername}</small>
                 </span>
                 <ChevronRight size={17} />
               </button>
             </div>
 
             <div className="sidebar-bottom">
-              <button className="sidebar-button" title="Settings"><Settings size={19} /></button>
+              <button className="sidebar-button" title="Sign out" onClick={handleSignOut}>
+                <User size={19} />
+              </button>
               <button className="sidebar-button" onClick={toggleTheme} title="Change theme">
                 {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
               </button>
@@ -894,19 +1316,20 @@ function App() {
                 <button className="icon-button" onClick={toggleTheme} title="Change theme">
                   {theme === "dark" ? <Moon size={21} /> : <Sun size={21} />}
                 </button>
-                <button className="my-avatar" onClick={() => navigate("Profile")} title="Your profile">🌙</button>
+                <button className="my-avatar" onClick={() => navigate("Profile")} title="Your profile">
+                  {currentAvatar}
+                </button>
               </div>
             </header>
 
             <div className="page-content">
               {/* HOME */}
-
               {activeTab === "Home" && (
                 <div className="home-layout">
                   <section className="feed">
                     <div className="welcome">
                       <div className="welcome-copy">
-                        <h1>Hey Luna ♡</h1>
+                        <h1>Hey {currentUserName} ♡</h1>
                         <p className="welcome-subtitle">Welcome back to Vyra.</p>
                         <p className="welcome-tagline">Discover. Create. Belong.</p>
                         <button className="welcome-button" onClick={() => navigate("Explore")}>
@@ -922,11 +1345,8 @@ function App() {
                       </div>
                     </div>
 
-                    {/* HOME CREATE POST BAR */}
-
                     <form className="create-post" onSubmit={publishHomePost}>
-                      <div className="my-avatar">🌙</div>
-
+                      <div className="my-avatar">{currentAvatar}</div>
                       <input
                         className="post-input"
                         value={postText}
@@ -937,7 +1357,6 @@ function App() {
                         placeholder="Create a post..."
                         aria-label="Write a post"
                       />
-
                       <input
                         ref={homeMediaInputRef}
                         type="file"
@@ -945,7 +1364,6 @@ function App() {
                         hidden
                         onChange={handleMediaSelect}
                       />
-
                       <button
                         type="button"
                         className="create-post-icon"
@@ -954,7 +1372,6 @@ function App() {
                       >
                         <ImagePlus size={19} />
                       </button>
-
                       <button
                         type="button"
                         className="create-post-icon"
@@ -963,7 +1380,6 @@ function App() {
                       >
                         <Smile size={19} />
                       </button>
-
                       <button
                         type="button"
                         className="create-post-icon"
@@ -972,7 +1388,6 @@ function App() {
                       >
                         <PenLine size={19} />
                       </button>
-
                       <button type="submit" className="post-send-button" title="Publish post">
                         <Send size={18} />
                       </button>
@@ -1060,8 +1475,7 @@ function App() {
                           </div>
                         ) : post.image ? (
                           <div className={`post-image ${post.imageClass || ""}`}>
-                            <span>{post.image}</span>
-                            <i>✧</i>
+                            <span>{post.image}</span><i>✧</i>
                           </div>
                         ) : null}
 
@@ -1070,34 +1484,20 @@ function App() {
                             className={liked.includes(post.id) ? "action-liked" : ""}
                             onClick={() => toggleLike(post.id)}
                           >
-                            <Heart
-                              size={18}
-                              fill={liked.includes(post.id) ? "currentColor" : "none"}
-                            />
+                            <Heart size={18} fill={liked.includes(post.id) ? "currentColor" : "none"} />
                             {post.likes + (liked.includes(post.id) ? 1 : 0)}
                           </button>
-
                           <button onClick={() => openComments(post)}>
-                            <MessageCircle size={18} />
-                            {post.comments}
+                            <MessageCircle size={18} />{post.comments}
                           </button>
-
-                          <button>
-                            <Eye size={18} />
-                            {post.views.toLocaleString()}
-                          </button>
-
+                          <button><Eye size={18} />{post.views.toLocaleString()}</button>
                           <button
                             className={`save-action ${saved.includes(post.id) ? "action-saved" : ""}`}
                             onClick={() => toggleSave(post.id)}
                             title="Save post"
                           >
-                            <Bookmark
-                              size={18}
-                              fill={saved.includes(post.id) ? "currentColor" : "none"}
-                            />
+                            <Bookmark size={18} fill={saved.includes(post.id) ? "currentColor" : "none"} />
                           </button>
-
                           <button title="Share"><Send size={17} /></button>
                         </div>
                       </article>
@@ -1111,8 +1511,7 @@ function App() {
                         <button className="whats-new-item" key={item.title}>
                           <span className="whats-new-image">{item.image}</span>
                           <span className="whats-new-copy">
-                            <strong>{item.title}</strong>
-                            <small>{item.time}</small>
+                            <strong>{item.title}</strong><small>{item.time}</small>
                           </span>
                         </button>
                       ))}
@@ -1175,7 +1574,6 @@ function App() {
               )}
 
               {/* EXPLORE */}
-
               {activeTab === "Explore" && (
                 <section className="explore-page">
                   <div className="page-hero explore-hero">
@@ -1228,15 +1626,13 @@ function App() {
                       {currentTrending.map((item, index) => (
                         <article className="trending-card" key={item.id || index}>
                           <div className="trending-image">
-                            <span>{item.image}</span>
-                            <span className="trending-label">✦ TRENDING</span>
+                            <span>{item.image}</span><span className="trending-label">✦ TRENDING</span>
                           </div>
                           <div className="trending-content">
                             <div className="post-header">
                               <div className="post-avatar">{item.avatar}</div>
                               <div className="post-user">
-                                <strong>{item.user}</strong>
-                                <span>{item.username}</span>
+                                <strong>{item.user}</strong><span>{item.username}</span>
                               </div>
                             </div>
                             <p>{item.text}</p>
@@ -1280,7 +1676,6 @@ function App() {
               )}
 
               {/* CATEGORIES */}
-
               {activeTab === "Categories" && (
                 <section className="categories-page">
                   <button className="categories-back-button" onClick={() => navigate("Explore")}>
@@ -1309,7 +1704,6 @@ function App() {
               )}
 
               {/* COMMUNITIES */}
-
               {activeTab === "Communities" && (
                 <section className="explore-page communities-page">
                   <div className="page-hero">
@@ -1346,8 +1740,7 @@ function App() {
                             )}
                             {community.unreadMessages > 0 && (
                               <span className="community-unread-indicator">
-                                <MessageCircle size={13} />
-                                {community.unreadMessages} unread
+                                <MessageCircle size={13} />{community.unreadMessages} unread
                               </span>
                             )}
                             {community.pings === 0 && community.unreadMessages === 0 && (
@@ -1362,7 +1755,6 @@ function App() {
               )}
 
               {/* CREATE PAGE */}
-
               {activeTab === "Create" && (
                 <section className="messages-page">
                   <div className="messages-heading">
@@ -1373,8 +1765,8 @@ function App() {
 
                   <form className="create-post-page" onSubmit={publishPost}>
                     <div className="create-post-author">
-                      <div className="my-avatar">🌙</div>
-                      <div><strong>Luna ♡</strong><small>@luna.vyra</small></div>
+                      <div className="my-avatar">{currentAvatar}</div>
+                      <div><strong>{currentUserName}</strong><small>{currentUsername}</small></div>
                     </div>
 
                     <textarea
@@ -1383,7 +1775,7 @@ function App() {
                         setPostText(event.target.value);
                         setPostError("");
                       }}
-                      placeholder="What's on your mind, Luna?"
+                      placeholder={`What's on your mind, ${currentUserName}?`}
                     />
 
                     {postMedia && (
@@ -1429,7 +1821,6 @@ function App() {
               )}
 
               {/* LIBRARY */}
-
               {activeTab === "Library" && (
                 <section className="messages-page">
                   <div className="messages-heading">
@@ -1473,10 +1864,7 @@ function App() {
                           onClick={() => toggleSave(post.id)}
                           title="Remove from saved posts"
                         >
-                          <Bookmark
-                            size={18}
-                            fill={saved.includes(post.id) ? "currentColor" : "none"}
-                          />
+                          <Bookmark size={18} fill={saved.includes(post.id) ? "currentColor" : "none"} />
                           Saved
                         </button>
                       </div>
@@ -1486,7 +1874,6 @@ function App() {
               )}
 
               {/* MUSIC */}
-
               {activeTab === "Music" && (
                 <section className="music-page">
                   <div className="page-hero music-header">
@@ -1647,7 +2034,6 @@ function App() {
               )}
 
               {/* NOTIFICATIONS */}
-
               {activeTab === "Notifications" && (
                 <section className="notifications-page">
                   <div className="notifications-header">
@@ -1721,26 +2107,27 @@ function App() {
               )}
 
               {/* PROFILE */}
-
               {activeTab === "Profile" && (
                 <section className="profile-page">
                   <div className="profile-cover">
                     <span>✧</span><span>✿</span><span>☁</span><span>✦</span>
                   </div>
                   <div className="profile-card">
-                    <div className="profile-avatar">🌙</div>
+                    <div className="profile-avatar">{currentAvatar}</div>
                     <div className="profile-details">
                       <p className="eyebrow">YOUR LITTLE CORNER</p>
-                      <h1>Luna ♡</h1>
-                      <p>@luna.vyra</p>
-                      <p className="profile-bio">just a girl with a playlist and a big imagination ♡</p>
+                      <h1>{currentUserName}</h1>
+                      <p>{currentUsername}</p>
+                      <p className="profile-bio">{currentBio}</p>
                       <div className="profile-stats">
-                        <span><strong>42</strong> Posts</span>
-                        <span><strong>1.2k</strong> Followers</span>
-                        <span><strong>368</strong> Following</span>
+                        <span><strong>{posts.filter((post) => post.username === currentUsername).length}</strong> Posts</span>
+                        <span><strong>0</strong> Followers</span>
+                        <span><strong>0</strong> Following</span>
                       </div>
                     </div>
-                    <button className="profile-edit-button">Edit Profile</button>
+                    <button className="profile-edit-button" onClick={handleSignOut}>
+                      Sign out
+                    </button>
                   </div>
                   <div className="profile-posts-empty">
                     <div>✧</div>
@@ -1751,7 +2138,6 @@ function App() {
               )}
 
               {/* MESSAGES */}
-
               {activeTab === "Messages" && (
                 <section className="messages-page">
                   <div className="messages-heading">
@@ -1772,7 +2158,6 @@ function App() {
       )}
 
       {/* COMMENTS POP-UP */}
-
       {activeCommentsPost && createPortal(
         <div
           className="comments-modal-overlay"
@@ -1824,8 +2209,7 @@ function App() {
                     <div className="popup-comment-avatar">{comment.avatar}</div>
                     <div className="popup-comment-content">
                       <div className="popup-comment-heading">
-                        <strong>{comment.user}</strong>
-                        <span>{comment.time}</span>
+                        <strong>{comment.user}</strong><span>{comment.time}</span>
                       </div>
                       <p>{comment.text}</p>
                     </div>
@@ -1838,8 +2222,7 @@ function App() {
               className="comments-modal-form"
               onSubmit={(event) => submitComment(event, activeCommentsPost.id)}
             >
-              <div className="comments-modal-avatar">🌙</div>
-
+              <div className="comments-modal-avatar">{currentAvatar}</div>
               <input
                 value={commentDrafts[activeCommentsPost.id] || ""}
                 onChange={(event) =>
@@ -1851,7 +2234,6 @@ function App() {
                 placeholder="Write something sweet..."
                 aria-label="Write a comment"
               />
-
               <button type="submit" title="Send comment" aria-label="Send comment">
                 <Send size={18} />
               </button>
