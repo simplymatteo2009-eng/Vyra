@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -262,15 +261,724 @@ function AuthScreen({ onLogin, onSignup, loading, error, message }) {
           {mode === "login" ? "New to Vyra? " : "Already have an account? "}
           <button
             type="button"
-            onClick={() => {
-              setMode(mode === "login" ? "signup" : "login");
-            }}
+            onClick={() => setMode(mode === "login" ? "signup" : "login")}
           >
             {mode === "login" ? "Create an account" : "Sign in"}
           </button>
         </p>
       </div>
     </div>
+  );
+}
+
+
+/* =========================================
+   CREATE COMMUNITY MODAL
+========================================= */
+
+function CreateCommunityModal({
+  onClose,
+  onCreate,
+  creating,
+  error,
+}) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [icon, setIcon] = useState("✦");
+  const [communityImage, setCommunityImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+  const [tagInput, setTagInput] = useState("");
+  const [tags, setTags] = useState([]);
+  const [visibility, setVisibility] = useState("public");
+
+  const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    const handleEscape = (event) => {
+      if (event.key === "Escape" && !creating) onClose();
+    };
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [onClose, creating]);
+
+  useEffect(() => {
+    if (!communityImage) {
+      setImagePreview("");
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(communityImage);
+    setImagePreview(previewUrl);
+
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [communityImage]);
+
+  const addTag = (value) => {
+    const newTag = value.trim();
+
+    if (!newTag) return;
+
+    setTags((previous) => {
+      if (
+        previous.some(
+          (tag) => tag.toLowerCase() === newTag.toLowerCase()
+        )
+      ) {
+        return previous;
+      }
+
+      return [...previous, newTag];
+    });
+  };
+
+  const handleTagChange = (event) => {
+    const value = event.target.value;
+
+    if (value.includes(",")) {
+      const parts = value.split(",");
+
+      parts.slice(0, -1).forEach(addTag);
+      setTagInput(parts[parts.length - 1]);
+    } else {
+      setTagInput(value);
+    }
+  };
+
+  const handleTagKeyDown = (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addTag(tagInput);
+      setTagInput("");
+    }
+
+    if (
+      event.key === "Backspace" &&
+      !tagInput &&
+      tags.length > 0
+    ) {
+      setTagInput(tags[tags.length - 1]);
+      setTags((previous) => previous.slice(0, -1));
+    }
+  };
+
+  const removeTag = (index) => {
+    setTags((previous) =>
+      previous.filter((_, tagIndex) => tagIndex !== index)
+    );
+  };
+
+  const handleImageChange = (event) => {
+    const file = event.target.files?.[0];
+
+    if (file) {
+      setCommunityImage(file);
+    }
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+
+    const finalTags = [...tags];
+
+    if (tagInput.trim()) {
+      const lastTag = tagInput.trim();
+
+      if (
+        !finalTags.some(
+          (tag) => tag.toLowerCase() === lastTag.toLowerCase()
+        )
+      ) {
+        finalTags.push(lastTag);
+      }
+    }
+
+    onCreate({
+      name: name.trim(),
+      description: description.trim(),
+      icon: icon.trim() || "✦",
+      image: communityImage,
+      visibility,
+      tags: finalTags,
+    });
+  };
+
+  return createPortal(
+    <div
+      className="comments-modal-overlay"
+      onClick={() => !creating && onClose()}
+      role="presentation"
+    >
+      <section
+        className="comments-modal create-community-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-community-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <style>{`
+          .create-community-modal {
+            width: min(640px, calc(100vw - 32px));
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            padding: 34px;
+            border-radius: 22px;
+            box-sizing: border-box;
+            text-align: center;
+          }
+
+          .comments-modal-overlay:has(.create-community-modal) {
+            position: fixed;
+            inset: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 0;
+          }
+
+          .create-community-modal .comments-modal-header {
+            margin-bottom: 27px;
+            align-items: flex-start;
+            text-align: left;
+          }
+
+          .create-community-modal .comments-modal-header h2 {
+            font-size: 25px;
+            line-height: 1.4;
+            margin: 10px 0;
+          }
+
+          .create-community-modal .comments-modal-header p {
+            font-size: 14px;
+            line-height: 1.7;
+            margin-top: 7px;
+          }
+
+          .create-community-form {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+          }
+
+          .create-community-field {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 11px;
+            width: 100%;
+            min-width: 0;
+            text-align: center;
+          }
+
+          .create-community-field > span {
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: .07em;
+            color: var(--text, #f5efff);
+          }
+
+          .create-community-field input,
+          .create-community-field textarea {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid var(--border, rgba(190,155,235,.2));
+            background: var(--surface, rgba(20,16,31,.8));
+            color: var(--text, #f5efff);
+            border-radius: 13px;
+            padding: 15px 17px;
+            font: inherit;
+            font-size: 15px;
+            line-height: 1.6;
+            outline: none;
+            text-align: center;
+            transition: border-color .2s, box-shadow .2s;
+          }
+
+          .create-community-field input {
+            min-height: 54px;
+          }
+
+          .create-community-field textarea {
+            min-height: 115px;
+            resize: vertical;
+          }
+
+          .create-community-field input::placeholder,
+          .create-community-field textarea::placeholder {
+            color: var(--muted, #aa9bbd);
+            opacity: .8;
+          }
+
+          .create-community-field input:focus,
+          .create-community-field textarea:focus {
+            border-color: #a887d9;
+            box-shadow: 0 0 0 3px rgba(168,135,217,.13);
+          }
+
+          /* COMMUNITY PFP */
+
+          .create-community-pfp-field {
+            gap: 12px;
+            margin-bottom: 3px;
+          }
+
+          .create-community-pfp {
+            position: relative;
+            width: 124px;
+            height: 124px;
+            padding: 0;
+            border: 2px solid rgba(190,155,235,.3);
+            border-radius: 34px;
+            overflow: hidden;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(145deg,#a98add,#7655ae);
+            color: white;
+            font-size: 55px;
+            cursor: pointer;
+            transition: transform .2s, border-color .2s;
+          }
+
+          .create-community-pfp:hover {
+            transform: scale(1.04);
+            border-color: #c5a5f5;
+          }
+
+          .create-community-pfp img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+          }
+
+          .create-community-pfp-hint {
+            font-size: 12px;
+            color: var(--muted, #aa9bbd);
+          }
+
+          .create-community-file-input {
+            display: none !important;
+          }
+
+          /* CUSTOM TAGS */
+
+          .create-community-tags {
+            width: 100%;
+            min-height: 54px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 9px;
+            padding: 11px 13px;
+            border: 1px solid var(--border, rgba(190,155,235,.2));
+            background: var(--surface, rgba(20,16,31,.8));
+            border-radius: 13px;
+            transition: border-color .2s, box-shadow .2s;
+          }
+
+          .create-community-tags:focus-within {
+            border-color: #a887d9;
+            box-shadow: 0 0 0 3px rgba(168,135,217,.13);
+          }
+
+          .create-community-tags input {
+            flex: 1;
+            min-width: 120px;
+            width: auto;
+            min-height: 32px;
+            padding: 4px;
+            border: 0;
+            background: transparent;
+            box-shadow: none !important;
+            text-align: left;
+          }
+
+          .create-community-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 11px;
+            border-radius: 9px;
+            background: rgba(168,135,217,.18);
+            border: 1px solid rgba(168,135,217,.3);
+            color: var(--text, #f5efff);
+            font-size: 12px;
+            font-weight: 700;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+          }
+
+          .create-community-tag button {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 1;
+          }
+
+          .create-community-tag-hint {
+            font-size: 11px;
+            color: var(--muted, #aa9bbd);
+          }
+
+          /* VISIBILITY */
+
+          .create-community-visibility {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 13px;
+            width: 100%;
+          }
+
+          .create-community-visibility button {
+            min-width: 0;
+            min-height: 112px;
+            padding: 17px 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border, rgba(190,155,235,.2));
+            background: var(--surface, rgba(20,16,31,.8));
+            color: var(--text, #f5efff);
+            cursor: pointer;
+            text-align: center;
+            transition: .2s;
+          }
+
+          .create-community-visibility button:hover {
+            border-color: #a887d9;
+            transform: translateY(-2px);
+          }
+
+          .create-community-visibility button.selected {
+            border-color: #a887d9;
+            background: rgba(168,135,217,.15);
+            box-shadow: 0 0 0 2px rgba(168,135,217,.1);
+          }
+
+          .create-community-visibility strong {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 9px;
+          }
+
+          .create-community-visibility small {
+            display: block;
+            color: var(--muted, #aa9bbd);
+            font-size: 11px;
+            line-height: 1.6;
+          }
+
+          .create-community-note {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 17px 19px;
+            border-radius: 14px;
+            background: rgba(168,135,217,.1);
+            color: var(--muted, #c4b6d5);
+            font-size: 13px;
+            line-height: 1.8;
+            text-align: center;
+          }
+
+          .create-community-error {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 15px 17px;
+            border-radius: 13px;
+            color: #ffd0dc;
+            background: rgba(190,70,110,.15);
+            border: 1px solid rgba(220,100,140,.25);
+            font-size: 14px;
+            line-height: 1.6;
+          }
+
+          .create-community-actions {
+            display: flex;
+            justify-content: center;
+            gap: 13px;
+            width: 100%;
+            margin-top: 5px;
+          }
+
+          .create-community-actions button {
+            border: 0;
+            border-radius: 13px;
+            padding: 15px 23px;
+            min-height: 49px;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: .2s;
+          }
+
+          .create-community-actions button:hover:not(:disabled) {
+            transform: translateY(-2px);
+          }
+
+          .create-community-cancel {
+            color: var(--text, #f5efff);
+            background: var(--surface, rgba(20,16,31,.8));
+            border: 1px solid var(--border, rgba(190,155,235,.2)) !important;
+          }
+
+          .create-community-submit {
+            color: white;
+            background: linear-gradient(120deg,#a887d9,#7956b6);
+          }
+
+          .create-community-actions button:disabled {
+            opacity: .55;
+            cursor: wait;
+          }
+
+          @media(max-width:600px) {
+            .create-community-modal {
+              width: calc(100vw - 24px);
+              padding: 23px;
+            }
+
+            .create-community-modal .comments-modal-header h2 {
+              font-size: 22px;
+            }
+
+            .create-community-form {
+              gap: 22px;
+            }
+
+            .create-community-visibility {
+              grid-template-columns: 1fr;
+            }
+
+            .create-community-visibility button {
+              min-height: auto;
+              padding: 16px;
+            }
+
+            .create-community-actions {
+              flex-direction: column-reverse;
+            }
+
+            .create-community-actions button {
+              width: 100%;
+            }
+          }
+
+          @media(max-width:380px) {
+            .create-community-modal {
+              padding: 19px;
+            }
+
+            .create-community-pfp {
+              width: 108px;
+              height: 108px;
+            }
+          }
+        `}</style>
+
+        <div className="comments-modal-header">
+          <div>
+            <span className="comments-modal-eyebrow">
+              MAKE YOUR OWN SPACE
+            </span>
+            <h2 id="create-community-title">
+              Create a community <span>✦</span>
+            </h2>
+            <p>Bring your people together on Vyra.</p>
+          </div>
+
+          <button
+            className="comments-close-button"
+            onClick={onClose}
+            type="button"
+            disabled={creating}
+            aria-label="Close"
+          >
+            <X size={19} />
+          </button>
+        </div>
+
+        <form className="create-community-form" onSubmit={handleSubmit}>
+
+          {/* COMMUNITY PFP */}
+
+          <div className="create-community-field create-community-pfp-field">
+            <span>COMMUNITY PFP</span>
+
+            <button
+              type="button"
+              className="create-community-pfp"
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="Choose community profile picture"
+            >
+              {imagePreview ? (
+                <img src={imagePreview} alt="Community preview" />
+              ) : (
+                icon || "✦"
+              )}
+            </button>
+
+            <input
+              ref={fileInputRef}
+              className="create-community-file-input"
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
+            />
+
+            <span className="create-community-pfp-hint">
+              Click to upload a community picture
+            </span>
+          </div>
+
+          {/* COMMUNITY NAME */}
+
+          <label className="create-community-field">
+            <span>COMMUNITY NAME</span>
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="e.g. Cozy Corner"
+              maxLength={50}
+              required
+            />
+          </label>
+
+          {/* DESCRIPTION */}
+
+          <label className="create-community-field">
+            <span>DESCRIPTION</span>
+            <textarea
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="What is your community about?"
+              maxLength={300}
+            />
+          </label>
+
+          {/* CUSTOM TAGS */}
+
+          <div className="create-community-field">
+            <span>CUSTOM TAGS</span>
+
+            <div className="create-community-tags">
+              {tags.map((tag, index) => (
+                <span className="create-community-tag" key={`${tag}-${index}`}>
+                  {tag}
+                  <button
+                    type="button"
+                    onClick={() => removeTag(index)}
+                    aria-label={`Remove ${tag}`}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+
+              <input
+                value={tagInput}
+                onChange={handleTagChange}
+                onKeyDown={handleTagKeyDown}
+                placeholder={
+                  tags.length
+                    ? "Add another tag..."
+                    : "e.g. Cozy gaming, Art, Friends..."
+                }
+                aria-label="Custom community tags"
+              />
+            </div>
+
+            <span className="create-community-tag-hint">
+              Separate tags with commas. Multi-word tags are allowed.
+            </span>
+          </div>
+
+          {/* VISIBILITY */}
+
+          <div className="create-community-field">
+            <span>VISIBILITY</span>
+
+            <div className="create-community-visibility">
+              <button
+                type="button"
+                className={visibility === "public" ? "selected" : ""}
+                onClick={() => setVisibility("public")}
+              >
+                <strong>Public</strong>
+                <small>
+                  People can discover and join your community.
+                </small>
+              </button>
+
+              <button
+                type="button"
+                className={visibility === "unlisted" ? "selected" : ""}
+                onClick={() => setVisibility("unlisted")}
+              >
+                <strong>Unlisted</strong>
+                <small>
+                  Not shown in public discovery.
+                </small>
+              </button>
+
+              <button
+                type="button"
+                className={visibility === "private" ? "selected" : ""}
+                onClick={() => setVisibility("private")}
+              >
+                <strong>Private</strong>
+                <small>
+                  A private community.
+                </small>
+              </button>
+            </div>
+          </div>
+
+          {visibility === "public" && (
+            <div className="create-community-note">
+              Public communities are submitted for discovery approval.
+              Your community will be created immediately, but won't appear
+              in public discovery until approved.
+            </div>
+          )}
+
+          {error && (
+            <div className="create-community-error">
+              {error}
+            </div>
+          )}
+
+          {/* ACTIONS */}
+
+          <div className="create-community-actions">
+            <button
+              type="button"
+              className="create-community-cancel"
+              onClick={onClose}
+              disabled={creating}
+            >
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              className="create-community-submit"
+              disabled={creating || !name.trim()}
+            >
+              {creating ? "Creating..." : "Create community"}
+            </button>
+          </div>
+
+        </form>
+      </section>
+    </div>,
+    document.body
   );
 }
 
@@ -332,93 +1040,6 @@ const videos = [
   { user: "Alex", username: "@alexplays", avatar: "🪐", time: "3 hours ago", text: "This game genuinely scared me...", likes: 390, comments: 42, views: 2800, image: "👻" },
 ];
 
-const communities = [
-  { name: "Music", icon: "🎧", banner: "community-music", members: "24.7k", description: "Discover music and share your favourites.", pings: 3, unreadMessages: 12 },
-  { name: "Gaming", icon: "🎮", banner: "community-gaming", members: "18.9k", description: "Find gaming friends and share your adventures.", pings: 0, unreadMessages: 8 },
-  { name: "Art & Creativity", icon: "🎨", banner: "community-art", members: "12.3k", description: "Share your creativity and inspiration.", pings: 1, unreadMessages: 0 },
-  { name: "Cloud", icon: "☁️", banner: "community-cloud", members: "10.1k", description: "A cozy place to meet new people.", pings: 0, unreadMessages: 0 },
-];
-
-const serverInformation = {
-  Music: {
-    icon: "🎧", description: "A place for music lovers.",
-    channels: [
-      { category: "WELCOME", items: ["welcome", "announcements", "rules"] },
-      { category: "MUSIC", items: ["general", "song-recommendations", "new-releases", "playlists"] },
-      { category: "COMMUNITY", items: ["introductions", "off-topic"] },
-      { category: "VOICE CHANNELS", items: ["Listening Lounge", "Music Hangout"] },
-    ],
-    members: [
-      { name: "Luna", avatar: "🌙", role: "Owner", status: "online" },
-      { name: "Mia", avatar: "🦋", role: "Moderator", status: "online" },
-      { name: "Alex", avatar: "🪐", role: "Member", status: "online" },
-      { name: "Nova", avatar: "🌸", role: "Member", status: "online" },
-      { name: "Sage", avatar: "🍃", role: "Member", status: "offline" },
-    ],
-  },
-  Gaming: {
-    icon: "🎮", description: "Find gaming friends and share your adventures.",
-    channels: [
-      { category: "WELCOME", items: ["welcome", "announcements", "rules"] },
-      { category: "GAMING", items: ["general", "looking-for-a-game", "game-recommendations", "screenshots"] },
-      { category: "GAMES", items: ["roblox", "minecraft", "other-games"] },
-      { category: "VOICE CHANNELS", items: ["Gaming Lounge", "Party Room"] },
-    ],
-    members: [
-      { name: "Alex", avatar: "🪐", role: "Owner", status: "online" },
-      { name: "Luna", avatar: "🌙", role: "Moderator", status: "online" },
-      { name: "Mia", avatar: "🦋", role: "Member", status: "online" },
-      { name: "Kai", avatar: "🐈", role: "Member", status: "online" },
-      { name: "Ash", avatar: "🦇", role: "Member", status: "offline" },
-    ],
-  },
-  "Art & Creativity": {
-    icon: "🎨", description: "A cozy space to share your creativity.",
-    channels: [
-      { category: "WELCOME", items: ["welcome", "announcements", "rules"] },
-      { category: "CREATIVITY", items: ["general", "art-sharing", "work-in-progress", "inspiration"] },
-      { category: "OTHER CREATIONS", items: ["crafts", "writing", "photography"] },
-      { category: "VOICE CHANNELS", items: ["Creative Lounge"] },
-    ],
-    members: [
-      { name: "Mia", avatar: "🦋", role: "Owner", status: "online" },
-      { name: "Luna", avatar: "🌙", role: "Moderator", status: "online" },
-      { name: "Alex", avatar: "🪐", role: "Member", status: "online" },
-      { name: "Ivy", avatar: "🌿", role: "Member", status: "offline" },
-    ],
-  },
-  Cloud: {
-    icon: "☁️", description: "A cozy place to meet new people.",
-    channels: [
-      { category: "WELCOME", items: ["welcome", "announcements", "rules"] },
-      { category: "HANGOUT", items: ["general", "introductions", "daily-chat", "memes"] },
-      { category: "COMMUNITY", items: ["pictures", "recommendations", "off-topic"] },
-      { category: "VOICE CHANNELS", items: ["Cozy Corner", "Late Night Chat"] },
-    ],
-    members: [
-      { name: "Luna", avatar: "🌙", role: "Owner", status: "online" },
-      { name: "Nova", avatar: "🌸", role: "Moderator", status: "online" },
-      { name: "Mia", avatar: "🦋", role: "Member", status: "online" },
-      { name: "Sage", avatar: "🍃", role: "Member", status: "offline" },
-    ],
-  },
-};
-
-const initialServerMessages = {
-  general: [
-    { id: 1, user: "Luna", avatar: "🌙", time: "10:42 AM", text: "Hiii everyone!! Welcome to the server ♡", role: "Owner" },
-    { id: 2, user: "Mia", avatar: "🦋", time: "10:45 AM", text: "I'm so happy this place is finally open!!", role: "Moderator" },
-    { id: 3, user: "Alex", avatar: "🪐", time: "10:49 AM", text: "This is such a cute layout omg", role: "Member" },
-    { id: 4, user: "Luna", avatar: "🌙", time: "10:52 AM", text: "Feel free to introduce yourselves and make yourselves at home!", role: "Owner" },
-  ],
-  introductions: [
-    { id: 5, user: "Mia", avatar: "🦋", time: "Yesterday", text: "Hi!! I'm Mia. I love art, music, and meeting new people!", role: "Moderator" },
-  ],
-  announcements: [
-    { id: 6, user: "Luna", avatar: "🌙", time: "Today", text: "Welcome to our community! Please take a moment to read the rules.", role: "Owner" },
-  ],
-};
-
 const musicSections = [
   { name: "Discover", icon: Compass },
   { name: "Taste Test", icon: Heart },
@@ -469,26 +1090,35 @@ const trendingTags = ["#billieeilish", "#gaming", "#aesthetic", "#cats", "#art"]
 ========================================= */
 
 function ServerView({
-  community, channel, setChannel, messages, onSend, onBack,
-  expanded, setExpanded, onNavigate, onSwitchServer,
-  theme, toggleTheme, profile, onSignOut,
+  community,
+  channel,
+  categories: channelCategories = [],
+  uncategorizedChannels = [],
+  members = [],
+  messages = [],
+  onSend,
+  onBack,
+  onSelectChannel,
+  loading,
+  error,
+  expanded,
+  setExpanded,
+  onNavigate,
+  onSwitchServer,
+  communities = [],
+  theme,
+  toggleTheme,
+  profile,
+  onSignOut,
 }) {
   const [draft, setDraft] = useState("");
   const [showMembers, setShowMembers] = useState(true);
 
-  const server = serverInformation[community] || serverInformation.Cloud;
-  const currentCommunity = communities.find((item) => item.name === community);
-  const currentMessages = messages[channel] || [];
   const displayName = profile?.display_name || profile?.username || "You";
   const avatar = profile?.avatar || "✦";
   const username = profile?.username ? `@${profile.username}` : "";
-
-  const sendMessage = (event) => {
-    event.preventDefault();
-    if (!draft.trim()) return;
-    onSend(channel, draft.trim());
-    setDraft("");
-  };
+  const communityName = community?.name || "Community";
+  const isVoice = channel?.channel_type === "voice";
 
   const regularNav = [
     { name: "Home", icon: Home },
@@ -500,6 +1130,51 @@ function ServerView({
     { name: "Notifications", icon: Bell },
     { name: "Messages", icon: MessageCircle },
   ];
+
+  const sendMessage = async (event) => {
+    event.preventDefault();
+
+    const content = draft.trim();
+    if (!content || !channel || isVoice || loading) return;
+
+    const success = await onSend(channel, content);
+    if (success !== false) setDraft("");
+  };
+
+  const renderChannel = (item) => (
+    <button
+      key={item.id}
+      className={`server-channel-link ${channel?.id === item.id ? "active" : ""}`}
+      onClick={() => onSelectChannel(item)}
+    >
+      {item.channel_type === "voice"
+        ? <Volume2 size={16} />
+        : <Hash size={16} />}
+      <span>{item.name}</span>
+      {channel?.id === item.id && <span className="channel-active-dot" />}
+    </button>
+  );
+
+  const renderMember = (member) => {
+    const name = member.display_name || member.username || "Member";
+    const memberAvatar = member.avatar || member.avatar_url || "✦";
+    const roles = Array.isArray(member.roles) ? member.roles : [];
+
+    return (
+      <div className="server-member" key={member.member_id || member.user_id}>
+        <div className="server-member-avatar">
+          {memberAvatar}
+          <span className="member-online-indicator" />
+        </div>
+        <div>
+          <strong>{name}</strong>
+          {roles.length > 0 && (
+            <small>{roles.map((role) => role.name).join(", ")}</small>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className={`server-shell ${expanded ? "server-expanded" : "server-collapsed"}`}>
@@ -518,13 +1193,16 @@ function ServerView({
         {expanded ? (
           <div className="server-expanded-navigation">
             <p className="server-nav-label">MAIN MENU</p>
+
             {regularNav.map(({ name, icon: Icon }) => (
               <button key={name} onClick={() => onNavigate(name)}>
-                <Icon size={19} /><span>{name}</span>
+                <Icon size={19} />
+                <span>{name}</span>
               </button>
             ))}
 
             <div className="server-nav-divider" />
+
             <div className="server-nav-heading">
               <p className="server-nav-label">YOUR COMMUNITIES</p>
               <button title="Browse communities" onClick={() => onNavigate("Communities")}>
@@ -534,11 +1212,11 @@ function ServerView({
 
             {communities.map((item) => (
               <button
-                key={item.name}
-                className={community === item.name ? "selected-server-link" : ""}
-                onClick={() => onSwitchServer(item.name)}
+                key={item.id}
+                className={community?.id === item.id ? "selected-server-link" : ""}
+                onClick={() => onSwitchServer(item)}
               >
-                <span className="server-nav-community-icon">{item.icon}</span>
+                <span className="server-nav-community-icon">{item.icon || "✦"}</span>
                 <span>{item.name}</span>
               </button>
             ))}
@@ -546,7 +1224,10 @@ function ServerView({
             <div className="server-nav-bottom">
               <button onClick={() => onNavigate("Profile")}>
                 <span className="server-mini-avatar">{avatar}</span>
-                <span><strong>{displayName}</strong><small>{username}</small></span>
+                <span>
+                  <strong>{displayName}</strong>
+                  <small>{username}</small>
+                </span>
               </button>
               <button className="server-theme-button" onClick={toggleTheme}>
                 {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
@@ -560,19 +1241,24 @@ function ServerView({
                 <Icon size={21} />
               </button>
             ))}
+
             <div className="server-compact-divider" />
+
             {communities.map((item) => (
               <button
-                key={item.name}
+                key={item.id}
                 title={item.name}
-                className={`server-compact-community ${community === item.name ? "active" : ""}`}
-                onClick={() => onSwitchServer(item.name)}
+                className={`server-compact-community ${community?.id === item.id ? "active" : ""}`}
+                onClick={() => onSwitchServer(item)}
               >
-                {item.icon}
+                {item.icon || "✦"}
               </button>
             ))}
+
             <div className="server-compact-bottom">
-              <button title="Your profile" onClick={() => onNavigate("Profile")}>{avatar}</button>
+              <button title="Your profile" onClick={() => onNavigate("Profile")}>
+                {avatar}
+              </button>
               <button title="Change theme" onClick={toggleTheme}>
                 {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
               </button>
@@ -583,13 +1269,15 @@ function ServerView({
 
       <aside className="server-channel-sidebar">
         <div className="server-channel-header">
-          <button className="server-back-button" onClick={onBack} title="Back to previous page">
+          <button className="server-back-button" onClick={onBack} title="Back">
             <ArrowLeft size={17} />
           </button>
+
           <div className="server-channel-title">
-            <strong>{community}</strong>
-            <small>{currentCommunity?.members} members</small>
+            <strong>{communityName}</strong>
+            <small>{Number(community?.member_count || 0).toLocaleString()} members</small>
           </div>
+
           <button className="server-header-menu" title="Server options">
             <MoreHorizontal size={20} />
           </button>
@@ -597,35 +1285,40 @@ function ServerView({
 
         <div className="server-channel-scroll">
           <div className="server-channel-welcome">
-            <span className="server-large-icon">{server.icon}</span>
-            <h2>{community}</h2>
-            <p>{server.description}</p>
+            <span className="server-large-icon">{community?.icon || "✦"}</span>
+            <h2>{communityName}</h2>
+            <p>{community?.description || "Welcome to this community."}</p>
           </div>
 
-          {server.channels.map((group) => (
-            <div className="server-channel-group" key={group.category}>
-              <div className="server-channel-group-heading">
-                <ChevronDown size={13} />
-                <span>{group.category}</span>
-                <button title="Add channel"><Plus size={15} /></button>
-              </div>
+          {loading ? (
+            <p className="server-nav-label">Loading channels...</p>
+          ) : (
+            <>
+              {channelCategories.map((group) => (
+                <div className="server-channel-group" key={group.id}>
+                  <div className="server-channel-group-heading">
+                    <ChevronDown size={13} />
+                    <span>{group.name}</span>
+                  </div>
+                  {(group.channels || []).map(renderChannel)}
+                </div>
+              ))}
 
-              {group.items.map((item) => {
-                const isVoice = group.category === "VOICE CHANNELS";
-                return (
-                  <button
-                    key={item}
-                    className={`server-channel-link ${channel === item ? "active" : ""}`}
-                    onClick={() => setChannel(item)}
-                  >
-                    {isVoice ? <Volume2 size={16} /> : <Hash size={16} />}
-                    <span>{item}</span>
-                    {channel === item && <span className="channel-active-dot" />}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+              {uncategorizedChannels.length > 0 && (
+                <div className="server-channel-group">
+                  <div className="server-channel-group-heading">
+                    <ChevronDown size={13} />
+                    <span>CHANNELS</span>
+                  </div>
+                  {uncategorizedChannels.map(renderChannel)}
+                </div>
+              )}
+
+              {!channelCategories.length && !uncategorizedChannels.length && (
+                <p className="server-nav-label">No channels available.</p>
+              )}
+            </>
+          )}
         </div>
 
         <div className="server-user-controls">
@@ -634,19 +1327,26 @@ function ServerView({
             <strong>{displayName}</strong>
             <small>Online</small>
           </div>
-          <button title="Sign out" onClick={onSignOut}><Settings size={17} /></button>
+          <button title="Sign out" onClick={onSignOut}>
+            <Settings size={17} />
+          </button>
         </div>
       </aside>
 
       <section className="server-chat-area">
         <header className="server-chat-header">
           <div className="server-chat-header-title">
-            <Hash size={19} />
-            <strong>{channel}</strong>
-            <span className="server-chat-header-description">Welcome to #{channel}</span>
+            {isVoice ? <Volume2 size={19} /> : <Hash size={19} />}
+            <strong>{channel?.name || "Select a channel"}</strong>
+            <span className="server-chat-header-description">
+              {channel?.topic || (channel ? `Welcome to ${channel.name}` : "")}
+            </span>
           </div>
+
           <div className="server-chat-header-actions">
-            <button title="Pinned messages"><Pin size={18} /></button>
+            <button title="Pinned messages">
+              <Pin size={18} />
+            </button>
             <button
               title="Toggle member list"
               className={showMembers ? "active" : ""}
@@ -654,87 +1354,109 @@ function ServerView({
             >
               <Users size={19} />
             </button>
-            <button title="Search messages"><Search size={19} /></button>
+            <button title="Search messages">
+              <Search size={19} />
+            </button>
           </div>
         </header>
 
         <div className="server-messages-area">
-          <div className="server-channel-start">
-            <div className="server-channel-start-icon">{server.icon}</div>
-            <h2>Welcome to #{channel}!</h2>
-            <p>This is the beginning of the conversation.</p>
-          </div>
-
-          {currentMessages.map((message) => (
-            <article className="server-message" key={message.id}>
-              <div className="server-message-avatar">{message.avatar}</div>
-              <div className="server-message-content">
-                <div className="server-message-heading">
-                  <strong>{message.user}</strong>
-                  {message.role === "Owner" && <span className="server-role owner">OWNER</span>}
-                  {message.role === "Moderator" && <span className="server-role moderator">MOD</span>}
-                  <time>{message.time}</time>
+          {loading ? (
+            <div className="server-channel-start">
+              <h2>Loading conversation...</h2>
+            </div>
+          ) : error ? (
+            <div className="server-channel-start">
+              <h2>Couldn't load this channel</h2>
+              <p>{error}</p>
+            </div>
+          ) : !channel ? (
+            <div className="server-channel-start">
+              <h2>Welcome to {communityName}!</h2>
+              <p>Select a channel to get started.</p>
+            </div>
+          ) : isVoice ? (
+            <div className="server-channel-start">
+              <div className="server-channel-start-icon">🎧</div>
+              <h2>{channel.name}</h2>
+              <p>Voice channel support is coming soon.</p>
+            </div>
+          ) : (
+            <>
+              <div className="server-channel-start">
+                <div className="server-channel-start-icon">
+                  {community?.icon || "✦"}
                 </div>
-                <p>{message.text}</p>
+                <h2>Welcome to #{channel.name}!</h2>
+                <p>This is the beginning of the conversation.</p>
               </div>
-            </article>
-          ))}
+
+              {messages.map((message) => (
+                <article className="server-message" key={message.id}>
+                  <div className="server-message-avatar">{message.avatar || "✦"}</div>
+                  <div className="server-message-content">
+                    <div className="server-message-heading">
+                      <strong>{message.user}</strong>
+                      {message.role === "Owner" && (
+                        <span className="server-role owner">OWNER</span>
+                      )}
+                      {message.role === "Moderator" && (
+                        <span className="server-role moderator">MOD</span>
+                      )}
+                      <time>{message.time}</time>
+                    </div>
+                    <p>{message.text}</p>
+                  </div>
+                </article>
+              ))}
+            </>
+          )}
         </div>
 
-        <form className="server-message-form" onSubmit={sendMessage}>
-          <button type="button" title="Add attachment"><Plus size={21} /></button>
-          <input
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder={`Message #${channel}`}
-            aria-label={`Message ${channel}`}
-          />
-          <button type="button" title="Add emoji"><Smile size={20} /></button>
-          <button type="submit" className="server-send-button" title="Send message">
-            <Send size={18} />
-          </button>
-        </form>
+        {channel && !isVoice && (
+          <form className="server-message-form" onSubmit={sendMessage}>
+            <button type="button" title="Add attachment">
+              <Plus size={21} />
+            </button>
+            <input
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder={`Message #${channel.name}`}
+              aria-label={`Message ${channel.name}`}
+              disabled={loading}
+            />
+            <button type="button" title="Add emoji">
+              <Smile size={20} />
+            </button>
+            <button
+              type="submit"
+              className="server-send-button"
+              title="Send message"
+              disabled={!draft.trim() || loading}
+            >
+              <Send size={18} />
+            </button>
+          </form>
+        )}
       </section>
 
       {showMembers && (
         <aside className="server-member-sidebar">
           <div className="server-member-header">
             <strong>Members</strong>
-            <span>{server.members.length}</span>
+            <span>{members.length}</span>
           </div>
 
           <div className="server-member-group">
-            <p>ONLINE — {server.members.filter((member) => member.status === "online").length}</p>
-            {server.members.filter((member) => member.status === "online").map((member) => (
-              <div className="server-member" key={member.name}>
-                <div className="server-member-avatar">
-                  {member.avatar}<span className="member-online-indicator" />
-                </div>
-                <div>
-                  <strong>{member.name}</strong>
-                  {member.role !== "Member" && <small>{member.role}</small>}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="server-member-group">
-            <p>OFFLINE — {server.members.filter((member) => member.status === "offline").length}</p>
-            {server.members.filter((member) => member.status === "offline").map((member) => (
-              <div className="server-member offline" key={member.name}>
-                <div className="server-member-avatar">{member.avatar}</div>
-                <div>
-                  <strong>{member.name}</strong>
-                  {member.role !== "Member" && <small>{member.role}</small>}
-                </div>
-              </div>
-            ))}
+            <p>MEMBERS — {members.length}</p>
+            {members.map(renderMember)}
           </div>
         </aside>
       )}
     </div>
   );
 }
+
 
 /* =========================================
    APP
@@ -748,6 +1470,10 @@ function App() {
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authMessage, setAuthMessage] = useState("");
+const navigate = (tab) => {
+  setActiveTab(tab);
+  setShowMobileMenu(false);
+};
 
   const loadProfile = async (user) => {
     if (!user) {
@@ -786,10 +1512,7 @@ function App() {
     const initializeAuth = async () => {
       const { data, error } = await supabase.auth.getSession();
 
-      if (error) {
-        console.error("Session loading error:", error);
-      }
-
+      if (error) console.error("Session loading error:", error);
       if (!active) return;
 
       const user = data?.session?.user || null;
@@ -820,7 +1543,6 @@ function App() {
         return;
       }
 
-      // Avoid running Supabase queries directly inside the auth callback.
       setTimeout(() => {
         if (active) loadProfile(user);
       }, 0);
@@ -845,7 +1567,6 @@ function App() {
     });
 
     if (error) setAuthError(error.message);
-
     setAuthSubmitting(false);
   };
 
@@ -857,7 +1578,9 @@ function App() {
     const cleanUsername = username.trim().replace(/^@/, "").toLowerCase();
 
     if (!/^[a-z0-9_.]{3,24}$/.test(cleanUsername)) {
-      setAuthError("Usernames must be 3–24 characters and use only letters, numbers, underscores, or periods.");
+      setAuthError(
+        "Usernames must be 3–24 characters and use only letters, numbers, underscores, or periods."
+      );
       setAuthSubmitting(false);
       return;
     }
@@ -878,26 +1601,35 @@ function App() {
     } else if (data.session) {
       setAuthMessage("Your account has been created!");
     } else {
-      setAuthMessage("Account created! Check your email for a confirmation link, then sign in.");
+      setAuthMessage(
+        "Account created! Check your email for a confirmation link, then sign in."
+      );
     }
 
     setAuthSubmitting(false);
   };
 
+  /* SIGN OUT */
   const handleSignOut = async () => {
+    setAuthSubmitting(true);
+    setAuthError("");
+
     const { error } = await supabase.auth.signOut();
+
     if (error) {
-      console.error("Sign out error:", error);
       setAuthError(error.message);
-    } else {
-      setAuthUser(null);
-      setProfile(null);
-      setActiveTab("Home");
+      setAuthSubmitting(false);
+      return;
     }
+
+    setAuthUser(null);
+    setProfile(null);
+    setAuthSubmitting(false);
+    setActiveTab("Home");
   };
 
   /* APP STATE */
-  const [activeTab, setActiveTab] = useState("Home");
+    const [activeTab, setActiveTab] = useState("Home");
   const [theme, setTheme] = useState("dark");
   const [trendingTab, setTrendingTab] = useState("Posts");
   const [followed, setFollowed] = useState([]);
@@ -927,93 +1659,430 @@ function App() {
   const [commentDrafts, setCommentDrafts] = useState({});
   const [activeCommentsPost, setActiveCommentsPost] = useState(null);
 
+  /* COMMUNITY STATE */
+  const [communityList, setCommunityList] = useState([]);
+  const [communityLoading, setCommunityLoading] = useState(false);
+  const [communityError, setCommunityError] = useState("");
+
   const [activeCommunity, setActiveCommunity] = useState(null);
-  const [activeChannel, setActiveChannel] = useState("general");
+  const [activeChannel, setActiveChannel] = useState(null);
+
+  const [communityCategories, setCommunityCategories] = useState([]);
+  const [uncategorizedChannels, setUncategorizedChannels] = useState([]);
+  const [communityMembers, setCommunityMembers] = useState([]);
+
+  const [serverMessages, setServerMessages] = useState([]);
+  const [serverLoading, setServerLoading] = useState(false);
+  const [serverError, setServerError] = useState("");
+
   const [serverSidebarExpanded, setServerSidebarExpanded] = useState(true);
   const [previousTab, setPreviousTab] = useState("Home");
-  const [serverMessages, setServerMessages] = useState(initialServerMessages);
 
+  /* CREATE COMMUNITY STATE */
+  const [showCreateCommunity, setShowCreateCommunity] = useState(false);
+  const [creatingCommunity, setCreatingCommunity] = useState(false);
+  const [createCommunityError, setCreateCommunityError] = useState("");
+
+  /* THEME TOGGLE */
+  const toggleTheme = () => {
+    setTheme((currentTheme) =>
+      currentTheme === "dark" ? "light" : "dark"
+    );
+  };
+
+  /* CURRENT USER DISPLAY DATA */
   const currentUserName = profile?.display_name || profile?.username || "You";
   const currentUsername = profile?.username ? `@${profile.username}` : "@user";
   const currentAvatar = profile?.avatar || "✦";
   const currentBio = profile?.bio || "Welcome to my little corner of Vyra. ♡";
 
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
+  /* JOINED COMMUNITIES */
+  const joinedCommunities = communityList.filter(
+    (community) =>
+      community.is_member || community.owner_id === authUser?.id
+  );
 
-  useEffect(() => {
-    if (!activeCommentsPost) return;
+  /* MESSAGE TIME FORMAT */
+  const formatMessageTime = (value) =>
+    value
+      ? new Date(value).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "";
 
-    const handleEscape = (event) => {
-      if (event.key === "Escape") setActiveCommentsPost(null);
-    };
+  /* =========================================
+     COMMUNITY DATA
+  ========================================= */
 
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
-  }, [activeCommentsPost]);
+  const loadCommunities = async () => {
+    if (!authUser?.id) {
+      setCommunityList([]);
+      return;
+    }
 
-  const navigate = (tab) => {
-    setActiveTab(tab);
-    setActiveCommunity(null);
-    setShowMobileMenu(false);
+    setCommunityLoading(true);
+    setCommunityError("");
+
+    try {
+      const [
+        { data: discoverable, error: discoverError },
+        { data: memberships, error: membershipError },
+        { data: owned, error: ownedError },
+      ] = await Promise.all([
+        supabase.rpc("get_discoverable_communities"),
+        supabase
+          .from("community_members")
+          .select("community_id")
+          .eq("user_id", authUser.id),
+        supabase
+          .from("communities")
+          .select("id, owner_id, name, description, icon, banner_url, created_at")
+          .eq("owner_id", authUser.id),
+      ]);
+
+      if (discoverError) throw discoverError;
+      if (membershipError) throw membershipError;
+      if (ownedError) throw ownedError;
+
+      const memberIds = new Set(
+        (memberships || []).map((item) => item.community_id)
+      );
+
+      const merged = new Map();
+
+      (discoverable || []).forEach((community) => {
+        merged.set(community.id, {
+          ...community,
+          is_member:
+            memberIds.has(community.id) ||
+            community.owner_id === authUser.id ||
+            community.is_member,
+        });
+      });
+
+      (owned || []).forEach((community) => {
+        merged.set(community.id, {
+          ...community,
+          is_member: true,
+        });
+      });
+
+      setCommunityList(Array.from(merged.values()));
+    } catch (error) {
+      console.error("Community loading error:", error);
+      setCommunityError(error.message || "Couldn't load communities.");
+    } finally {
+      setCommunityLoading(false);
+    }
   };
 
-  const openCommunity = (name) => {
+  useEffect(() => {
+    if (authUser?.id) {
+      loadCommunities();
+    } else {
+      setCommunityList([]);
+      setActiveCommunity(null);
+      setActiveChannel(null);
+      setCommunityCategories([]);
+      setUncategorizedChannels([]);
+      setCommunityMembers([]);
+      setServerMessages([]);
+    }
+  }, [authUser?.id]);
+
+  const loadServerMessages = async (channelId) => {
+    if (!channelId) {
+      setServerMessages([]);
+      return false;
+    }
+
+    setServerLoading(true);
+    setServerError("");
+
+    try {
+      const { data, error } = await supabase.rpc(
+        "get_community_messages",
+        { target_channel: channelId }
+      );
+
+      if (error) throw error;
+
+      setServerMessages(
+        (data || []).slice().reverse().map((message) => ({
+          id: message.id,
+          user: message.display_name || message.username || "Member",
+          avatar: message.avatar || message.avatar_url || "✦",
+          time: formatMessageTime(message.created_at),
+          text: message.content || "",
+          role: "Member",
+        }))
+      );
+
+      return true;
+    } catch (error) {
+      console.error("Message loading error:", error);
+      setServerError(error.message || "Couldn't load messages.");
+      setServerMessages([]);
+      return false;
+    } finally {
+      setServerLoading(false);
+    }
+  };
+
+  const loadCommunityData = async (communityId, requestedChannelId = null) => {
+    if (!communityId) return;
+
+    setServerLoading(true);
+    setServerError("");
+    setActiveChannel(null);
+    setServerMessages([]);
+
+    try {
+      const [
+        { data: structure, error: structureError },
+        { data: members, error: membersError },
+      ] = await Promise.all([
+        supabase.rpc("get_community_structure", {
+          target_community: communityId,
+        }),
+        supabase.rpc("get_community_members", {
+          target_community: communityId,
+        }),
+      ]);
+
+      if (structureError) throw structureError;
+      if (membersError) throw membersError;
+
+      const nextCategories = structure?.categories || [];
+      const nextUncategorized = structure?.uncategorized_channels || [];
+
+      setCommunityCategories(nextCategories);
+      setUncategorizedChannels(nextUncategorized);
+      setCommunityMembers(members || []);
+
+      const allChannels = [
+        ...nextCategories.flatMap((category) => category.channels || []),
+        ...nextUncategorized,
+      ];
+
+      const selectedChannel =
+        allChannels.find((channel) => channel.id === requestedChannelId) ||
+        allChannels[0] ||
+        null;
+
+      setActiveChannel(selectedChannel);
+
+      if (selectedChannel && selectedChannel.channel_type !== "voice") {
+        await loadServerMessages(selectedChannel.id);
+      }
+    } catch (error) {
+      console.error("Community data error:", error);
+      setServerError(error.message || "Couldn't load this community.");
+    } finally {
+      setServerLoading(false);
+    }
+  };
+
+  const openCommunity = async (communityOrId) => {
+    const selected =
+      typeof communityOrId === "object"
+        ? communityOrId
+        : communityList.find(
+            (community) =>
+              community.id === communityOrId ||
+              community.name === communityOrId
+          );
+
+    if (!selected) {
+      setCommunityError("That community couldn't be found.");
+      return;
+    }
+
+    setCommunityError("");
+
+    const isOwner = selected.owner_id === authUser.id;
+
+    if (!selected.is_member && !isOwner) {
+      const { error } = await supabase.rpc("join_community", {
+        target_community: selected.id,
+      });
+
+      if (error) {
+        setCommunityError(error.message);
+        return;
+      }
+
+      await loadCommunities();
+    }
+
     setPreviousTab(activeTab === "Server" ? previousTab : activeTab);
-    setActiveCommunity(name);
-    setActiveChannel("general");
+    setActiveCommunity({
+      ...selected,
+      is_member: true,
+    });
     setActiveTab("Server");
+    setActiveChannel(null);
+    setServerSidebarExpanded(false);
     setShowMobileMenu(false);
+
+    await loadCommunityData(selected.id);
   };
 
-  const switchServer = (name) => {
-    setActiveCommunity(name);
-    setActiveChannel("general");
+  const switchServer = async (community) => {
+    if (!community?.id) return;
+
+    setActiveCommunity(community);
+    setActiveChannel(null);
+    setServerError("");
+
+    await loadCommunityData(community.id);
+  };
+
+  const selectCommunityChannel = async (channel) => {
+    setActiveChannel(channel);
+    setServerError("");
+
+    if (channel?.channel_type === "voice") {
+      setServerMessages([]);
+      return;
+    }
+
+    await loadServerMessages(channel.id);
   };
 
   const leaveServer = () => {
     setActiveCommunity(null);
+    setActiveChannel(null);
+    setServerMessages([]);
+    setServerError("");
     setActiveTab(previousTab || "Home");
   };
 
-  const sendServerMessage = (channel, text) => {
-    const newMessage = {
-      id: Date.now(),
-      user: currentUserName,
-      avatar: currentAvatar,
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      text,
-      role: "Member",
+  const sendServerMessage = async (channel, content) => {
+    if (!authUser?.id || !channel?.id || !content.trim()) {
+      return false;
+    }
+
+    const { error } = await supabase
+      .from("community_messages")
+      .insert({
+        channel_id: channel.id,
+        user_id: authUser.id,
+        content: content.trim(),
+      });
+
+    if (error) {
+      setServerError(error.message);
+      return false;
+    }
+
+    await loadServerMessages(channel.id);
+    return true;
+  };
+
+
+/* =========================================
+   CREATE COMMUNITY
+========================================= */
+
+const handleCreateCommunity = async ({
+  name,
+  description,
+  icon,
+  visibility,
+  image,
+}) => {
+  if (!authUser?.id) {
+    setCreateCommunityError("You need to be signed in to create a community.");
+    return;
+  }
+
+  if (!name?.trim()) {
+    setCreateCommunityError("Please enter a community name.");
+    return;
+  }
+
+  setCreatingCommunity(true);
+  setCreateCommunityError("");
+
+  try {
+    let avatarUrl = null;
+
+    // Upload community profile picture if one was selected
+    if (image) {
+      const extension = image.name?.split(".").pop()?.toLowerCase() || "png";
+      const filePath = `community-avatars/${authUser.id}/${crypto.randomUUID()}.${extension}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("vyra media")
+        .upload(filePath, image, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: image.type || undefined,
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicUrlData } = supabase.storage
+        .from("vyra media")
+        .getPublicUrl(filePath);
+
+      avatarUrl = publicUrlData.publicUrl;
+    }
+
+    const { data, error } = await supabase
+      .from("communities")
+      .insert({
+        owner_id: authUser.id,
+        name: name.trim(),
+        description: description?.trim() || "",
+        icon: icon?.trim() || "✦",
+        avatar_url: avatarUrl,
+        visibility,
+        discovery_status:
+          visibility === "public" ? "pending" : "not_listed",
+      })
+      .select(
+        "id, owner_id, name, description, icon, avatar_url, banner_url, created_at, visibility, discovery_status"
+      )
+      .single();
+
+    if (error) throw error;
+
+    const newCommunity = {
+      ...data,
+      is_member: true,
+      member_count: 1,
     };
 
-    setServerMessages((previous) => ({
-      ...previous,
-      [channel]: [...(previous[channel] || []), newMessage],
-    }));
-  };
+    setCommunityList((previous) => [
+      newCommunity,
+      ...previous.filter((community) => community.id !== data.id),
+    ]);
 
-  const toggleTheme = () => {
-    setTheme((current) => current === "dark" ? "light" : "dark");
-  };
+    setShowCreateCommunity(false);
+    setCreateCommunityError("");
 
-  const toggleFollow = (name) => {
-    setFollowed((prev) =>
-      prev.includes(name) ? prev.filter((item) => item !== name) : [...prev, name]
+    setPreviousTab("Communities");
+    setActiveCommunity(newCommunity);
+    setActiveTab("Server");
+    setActiveChannel(null);
+    setServerSidebarExpanded(false);
+    setShowMobileMenu(false);
+
+    await loadCommunityData(data.id);
+    await loadCommunities();
+
+  } catch (error) {
+    console.error("Community creation error:", error);
+    setCreateCommunityError(
+      error.message || "Something went wrong while creating your community."
     );
-  };
-
-  const toggleLike = (id) => {
-    setLiked((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  const toggleSave = (id) => {
-    setSaved((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
+  } finally {
+    setCreatingCommunity(false);
+  }
+};
 
   /* =========================================
      POST CREATION
@@ -1230,14 +2299,20 @@ function App() {
         <ServerView
           community={activeCommunity}
           channel={activeChannel}
-          setChannel={setActiveChannel}
+          categories={communityCategories}
+          uncategorizedChannels={uncategorizedChannels}
+          members={communityMembers}
           messages={serverMessages}
           onSend={sendServerMessage}
           onBack={leaveServer}
+          onSelectChannel={selectCommunityChannel}
+          loading={serverLoading}
+          error={serverError}
           expanded={serverSidebarExpanded}
           setExpanded={setServerSidebarExpanded}
           onNavigate={navigate}
           onSwitchServer={switchServer}
+          communities={joinedCommunities}
           theme={theme}
           toggleTheme={toggleTheme}
           profile={profile}
@@ -1415,31 +2490,27 @@ function App() {
                       </button>
                     </div>
 
+                    {communityError && <p className="post-error">{communityError}</p>}
+
                     <div className="home-community-row">
-                      {communities.map((community) => (
-                        <button
-                          className="home-community-card"
-                          key={community.name}
-                          onClick={() => openCommunity(community.name)}
-                        >
-                          <strong>{community.name}</strong>
-                          <small>{community.members} members</small>
-                          <div className="community-status-row">
-                            {community.pings > 0 && (
-                              <span className="community-ping-indicator">
-                                <AtSign size={13} />
-                                {community.pings} {community.pings === 1 ? "ping" : "pings"}
-                              </span>
-                            )}
-                            {community.unreadMessages > 0 && (
-                              <span className="community-unread-indicator">
-                                <MessageCircle size={13} />
-                                {community.unreadMessages} unread
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      ))}
+                      {communityLoading ? (
+                        <p>Loading your communities...</p>
+                      ) : joinedCommunities.length === 0 ? (
+                        <p>You haven't joined any communities yet.</p>
+                      ) : (
+                        joinedCommunities.map((community) => (
+                          <button
+                            className="home-community-card"
+                            key={community.id}
+                            onClick={() => openCommunity(community)}
+                          >
+                            <strong>{community.name}</strong>
+                            <small>
+                              {Number(community.member_count || 0).toLocaleString()} members
+                            </small>
+                          </button>
+                        ))
+                      )}
                     </div>
 
                     <div className="feed-heading">
@@ -1651,26 +2722,37 @@ function App() {
                     <div className="section-heading">
                       <div><h2>Communities you might love</h2><p>Find your people and join the conversation.</p></div>
                     </div>
+
+                    {communityLoading && <p>Loading communities...</p>}
+                    {communityError && <p className="post-error">{communityError}</p>}
+
                     <div className="community-grid">
-                      {communities.map((community) => (
-                        <article className="community-card" key={community.name}>
-                          <div className={`community-banner ${community.banner}`}>
+                      {communityList.map((community, index) => (
+                        <article className="community-card" key={community.id}>
+                          <div className={`community-banner ${["community-music", "community-gaming", "community-art", "community-cloud"][index % 4]}`}>
                             <span>✧</span><span>✿</span><span>☁</span>
                           </div>
                           <div className="community-details">
-                            <div className="community-icon">{community.icon}</div>
+                            <div className="community-icon">{community.icon || "✦"}</div>
                             <h3>{community.name}</h3>
-                            <p>{community.description}</p>
+                            <p>{community.description || "A place to find your people."}</p>
                             <div className="community-footer">
-                              <span><Users size={14} />{community.members} members</span>
-                              <button onClick={() => openCommunity(community.name)}>
-                                Explore <ChevronRight size={13} />
+                              <span>
+                                <Users size={14} />
+                                {Number(community.member_count || 0).toLocaleString()} members
+                              </span>
+                              <button onClick={() => openCommunity(community)}>
+                                {community.is_member ? "Open" : "Join"} <ChevronRight size={13} />
                               </button>
                             </div>
                           </div>
                         </article>
                       ))}
                     </div>
+
+                    {!communityLoading && communityList.length === 0 && (
+                      <p>No communities found yet. Be the first to create one!</p>
+                    )}
                   </section>
                 </section>
               )}
@@ -1712,113 +2794,294 @@ function App() {
                       <h1>Communities</h1>
                       <p>Explore the places where you belong.</p>
                     </div>
+
                     <div className="page-hero-decoration">✧</div>
+
+                    <button
+                      type="button"
+                      className="welcome-button create-community-page-button"
+                      onClick={() => {
+                        setCreateCommunityError("");
+                        setShowCreateCommunity(true);
+                      }}
+                    >
+                      <Plus size={17} />
+                      Create Community
+                    </button>
                   </div>
 
+                  {communityLoading && <p>Loading communities...</p>}
+                  {communityError && <p className="post-error">{communityError}</p>}
+
                   <div className="community-grid">
-                    {communities.map((community) => (
-                      <article className="community-card community-card-expanded" key={community.name}>
-                        <div className={`community-banner ${community.banner}`}>
+                    {communityList.map((community, index) => (
+                      <article className="community-card community-card-expanded" key={community.id}>
+                        <div className={`community-banner ${["community-music", "community-gaming", "community-art", "community-cloud"][index % 4]}`}>
                           <span>✧</span><span>✿</span><span>☁</span>
                         </div>
                         <div className="community-details">
-                          <div className="community-icon">{community.icon}</div>
+                          <div className="community-icon">{community.icon || "✦"}</div>
                           <h3>{community.name}</h3>
-                          <p>{community.description}</p>
+                          <p>{community.description || "A place to find your people."}</p>
                           <div className="community-footer">
-                            <span><Users size={15} />{community.members} members</span>
-                            <button onClick={() => openCommunity(community.name)}>
-                              Explore <ChevronRight size={14} />
+                            <span>
+                              <Users size={15} />
+                              {Number(community.member_count || 0).toLocaleString()} members
+                            </span>
+                            <button onClick={() => openCommunity(community)}>
+                              {community.is_member ? "Open" : "Join"} <ChevronRight size={14} />
                             </button>
                           </div>
                           <div className="community-status-row">
-                            {community.pings > 0 && (
-                              <span className="community-ping-indicator">
-                                <AtSign size={13} />
-                                {community.pings} {community.pings === 1 ? "ping" : "pings"}
-                              </span>
-                            )}
-                            {community.unreadMessages > 0 && (
-                              <span className="community-unread-indicator">
-                                <MessageCircle size={13} />{community.unreadMessages} unread
-                              </span>
-                            )}
-                            {community.pings === 0 && community.unreadMessages === 0 && (
-                              <span className="community-caught-up">All caught up ♡</span>
-                            )}
+                            <span className="community-caught-up">
+                              {community.is_member ? "You're a member ♡" : "Discover this community"}
+                            </span>
                           </div>
                         </div>
                       </article>
                     ))}
                   </div>
+
+                  {!communityLoading && communityList.length === 0 && (
+                    <div className="messages-empty">
+                      <div className="messages-empty-art"><Users size={34} /></div>
+                      <h2>No communities yet.</h2>
+                      <p>Start your own community or come back when more are available.</p>
+                      <button
+                        type="button"
+                        className="welcome-button"
+                        onClick={() => {
+                          setCreateCommunityError("");
+                          setShowCreateCommunity(true);
+                        }}
+                      >
+                        <Plus size={17} /> Create your first community
+                      </button>
+                    </div>
+                  )}
                 </section>
               )}
 
               {/* CREATE PAGE */}
-              {activeTab === "Create" && (
-                <section className="messages-page">
-                  <div className="messages-heading">
-                    <p className="eyebrow">YOUR CREATIVE SPACE</p>
-                    <h1>Create something ✨</h1>
-                    <p>Upload videos, share photos, and make something for Vyra.</p>
-                  </div>
 
-                  <form className="create-post-page" onSubmit={publishPost}>
-                    <div className="create-post-author">
-                      <div className="my-avatar">{currentAvatar}</div>
-                      <div><strong>{currentUserName}</strong><small>{currentUsername}</small></div>
-                    </div>
+{/* CREATE HUB */}
+{activeTab === "Create" && (
+  <section className="messages-page">
+    <div className="messages-heading">
+      <p className="eyebrow">YOUR CREATIVE SPACE</p>
+      <h1>Create something ✨</h1>
+      <p>What would you like to share with Vyra?</p>
+    </div>
 
-                    <textarea
-                      value={postText}
-                      onChange={(event) => {
-                        setPostText(event.target.value);
-                        setPostError("");
-                      }}
-                      placeholder={`What's on your mind, ${currentUserName}?`}
-                    />
+    <div className="create-hub-grid">
+      <button
+        className="create-hub-card"
+        onClick={() => navigate("Long Post")}
+      >
+        <span className="create-hub-icon">📝</span>
+        <strong>Write a Long Post</strong>
+        <small>Share your thoughts, stories, and ideas.</small>
+      </button>
 
-                    {postMedia && (
-                      <div className="post-media-preview">
-                        {postMedia.type === "video" ? (
-                          <video src={postMedia.url} controls playsInline />
-                        ) : (
-                          <img src={postMedia.url} alt="Upload preview" />
-                        )}
-                        <button type="button" onClick={removePostMedia} title="Remove media">
-                          <X size={18} />
-                        </button>
-                        <small>{postMedia.name}</small>
-                      </div>
-                    )}
+      <button
+        className="create-hub-card"
+        onClick={() => navigate("Upload Video")}
+      >
+        <span className="create-hub-icon">🎬</span>
+        <strong>Upload a Video</strong>
+        <small>Share videos with the Vyra community.</small>
+      </button>
 
-                    {postError && <p className="post-error">{postError}</p>}
+      <button
+        className="create-hub-card"
+        onClick={() => navigate("Share Photo")}
+      >
+        <span className="create-hub-icon">📸</span>
+        <strong>Share a Photo</strong>
+        <small>Give everyone a glimpse of your world.</small>
+      </button>
 
-                    <input
-                      ref={mediaInputRef}
-                      type="file"
-                      accept="image/*,video/*"
-                      hidden
-                      onChange={handleMediaSelect}
-                    />
+      <button
+        className="create-hub-card"
+        onClick={() => navigate("Share Music")}
+      >
+        <span className="create-hub-icon">🎵</span>
+        <strong>Share Music</strong>
+        <small>Share music you're enjoying.</small>
+      </button>
+    </div>
+  </section>
+)}
 
-                    <div className="create-post-tools">
-                      <button type="button" onClick={() => mediaInputRef.current?.click()}>
-                        <ImagePlus size={18} /> Add image/video
-                      </button>
-                      <button type="button" onClick={() => setPostText((previous) => previous + " ♡")}>
-                        <Smile size={18} /> Add emoji
-                      </button>
-                      <button type="button" onClick={() => setPostText((previous) => previous + "\n")}>
-                        <PenLine size={18} /> Add text
-                      </button>
-                      <button type="submit" className="welcome-button">
-                        Share post <Send size={16} />
-                      </button>
-                    </div>
-                  </form>
-                </section>
-              )}
+{/* LONG POST PAGE */}
+{activeTab === "Long Post" && (
+  <section className="messages-page">
+    <div className="messages-heading">
+      <button
+        className="creation-back-button"
+        onClick={() => navigate("Create")}
+      >
+        ← Back to Create
+      </button>
+
+      <p className="eyebrow">YOUR CREATIVE SPACE</p>
+      <h1>Write a Long Post ✨</h1>
+      <p>Take your time and share something meaningful.</p>
+    </div>
+
+    <form className="create-post-page" onSubmit={publishPost}>
+      <div className="create-post-author">
+        <div className="my-avatar">{currentAvatar}</div>
+        <div>
+          <strong>{currentUserName}</strong>
+          <small>{currentUsername}</small>
+        </div>
+      </div>
+
+      <textarea
+        value={postText}
+        onChange={(event) => {
+          setPostText(event.target.value);
+          setPostError("");
+        }}
+        placeholder={`What's on your mind, ${currentUserName}?`}
+      />
+
+      {postMedia && (
+        <div className="post-media-preview">
+          {postMedia.type === "video" ? (
+            <video src={postMedia.url} controls playsInline />
+          ) : (
+            <img src={postMedia.url} alt="Upload preview" />
+          )}
+
+          <button
+            type="button"
+            onClick={removePostMedia}
+            title="Remove media"
+          >
+            <X size={18} />
+          </button>
+
+          <small>{postMedia.name}</small>
+        </div>
+      )}
+
+      {postError && <p className="post-error">{postError}</p>}
+
+      <input
+        ref={mediaInputRef}
+        type="file"
+        accept="image/*,video/*"
+        hidden
+        onChange={handleMediaSelect}
+      />
+
+      <div className="create-post-tools">
+        <button
+          type="button"
+          onClick={() => mediaInputRef.current?.click()}
+        >
+          <ImagePlus size={18} /> Add image/video
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            setPostText((previous) => previous + " ♡")
+          }
+        >
+          <Smile size={18} /> Add emoji
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            setPostText((previous) => previous + "\n")
+          }
+        >
+          <PenLine size={18} /> Add text
+        </button>
+
+        <button type="submit" className="welcome-button">
+          Publish Long Post <Send size={16} />
+        </button>
+      </div>
+    </form>
+  </section>
+)}
+
+{/* UPLOAD VIDEO PAGE */}
+{activeTab === "Upload Video" && (
+  <section className="messages-page">
+    <div className="messages-heading">
+      <button
+        className="creation-back-button"
+        onClick={() => navigate("Create")}
+      >
+        ← Back to Create
+      </button>
+
+      <p className="eyebrow">SHARE YOUR MOMENTS</p>
+      <h1>Upload a Video 🎬</h1>
+      <p>Share a video with the Vyra community.</p>
+    </div>
+
+    <div className="creation-placeholder">
+      <span>🎥</span>
+      <h2>Video uploads</h2>
+      <p>We'll build your video upload page here.</p>
+    </div>
+  </section>
+)}
+
+{/* SHARE PHOTO PAGE */}
+{activeTab === "Share Photo" && (
+  <section className="messages-page">
+    <div className="messages-heading">
+      <button
+        className="creation-back-button"
+        onClick={() => navigate("Create")}
+      >
+        ← Back to Create
+      </button>
+
+      <p className="eyebrow">CAPTURED MOMENTS</p>
+      <h1>Share a Photo 📸</h1>
+      <p>Share your favorite pictures with Vyra.</p>
+    </div>
+
+    <div className="creation-placeholder">
+      <span>🖼️</span>
+      <h2>Photo sharing</h2>
+      <p>We'll build your photo upload page here.</p>
+    </div>
+  </section>
+)}
+
+{/* SHARE MUSIC PAGE */}
+{activeTab === "Share Music" && (
+  <section className="messages-page">
+    <div className="messages-heading">
+      <button
+        className="creation-back-button"
+        onClick={() => navigate("Create")}
+      >
+        ← Back to Create
+      </button>
+
+      <p className="eyebrow">SOUNDTRACK YOUR WORLD</p>
+      <h1>Share Music 🎵</h1>
+      <p>Share songs and music you're enjoying.</p>
+    </div>
+
+    <div className="creation-placeholder">
+      <span>🎶</span>
+      <h2>Music sharing</h2>
+      <p>We'll build your music sharing page here.</p>
+    </div>
+  </section>
+)}
 
               {/* LIBRARY */}
               {activeTab === "Library" && (
@@ -2155,6 +3418,21 @@ function App() {
             </div>
           </main>
         </>
+      )}
+
+      {/* CREATE COMMUNITY MODAL */}
+      {showCreateCommunity && (
+        <CreateCommunityModal
+          onClose={() => {
+            if (!creatingCommunity) {
+              setShowCreateCommunity(false);
+              setCreateCommunityError("");
+            }
+          }}
+          onCreate={handleCreateCommunity}
+          creating={creatingCommunity}
+          error={createCommunityError}
+        />
       )}
 
       {/* COMMENTS POP-UP */}
