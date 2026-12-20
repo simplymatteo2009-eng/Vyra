@@ -1,14 +1,21 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Home, Compass, Music, Bell, User, Settings, Plus, Search,
   Heart, MessageCircle, Eye, Users, Gamepad2, Palette, Camera,
   BookOpen, Film, Shirt, Utensils, PawPrint, Trophy, Laptop,
   GraduationCap, FlaskConical, Plane, Leaf, Laugh, Sparkles,
   Image, PenLine, X, ChevronRight, MoreHorizontal, ArrowLeft,
-  UserPlus, AtSign, Bookmark, Send, Hash, Headphones, Menu
+  UserPlus, AtSign, Bookmark, Send, Headphones, Menu, Sun, Moon,
+  Library, Hash, Link, ImagePlus, Play, TrendingUp,
+  PanelLeft, PanelLeftClose, Volume2, Mic, Smile, Pin,
+  ChevronDown, Shield, Circle
 } from "lucide-react";
 import "./App.css";
+
+/* =========================================
+   DATA
+========================================= */
 
 const categories = [
   { name: "Communities", icon: Users },
@@ -44,52 +51,116 @@ const people = [
 
 const posts = [
   {
-    user: "Luna", username: "@lunaa", avatar: "🌙", time: "2 hours ago",
+    user: "Luna", username: "@lunaa", avatar: "🌙",
+    time: "2 hours ago",
     text: "Little moments that make life feel magical. ✨",
-    likes: 245, comments: 38, views: 1200, image: "🌷",
-    imageClass: "flower-art",
+    likes: 245, comments: 38, views: 1200,
+    image: "🌷", imageClass: "flower-art",
   },
   {
-    user: "Alex", username: "@alexplays", avatar: "🪐", time: "4 hours ago",
+    user: "Alex", username: "@alexplays", avatar: "🪐",
+    time: "4 hours ago",
     text: "What's everyone's favorite game right now?",
-    likes: 189, comments: 52, views: 980, image: "🎮",
-    imageClass: "gaming-art",
+    likes: 189, comments: 52, views: 980,
+    image: "🎮", imageClass: "gaming-art",
   },
 ];
 
 const videos = [
-  {
-    user: "Mia", username: "@miacreates", avatar: "🦋", time: "1 hour ago",
-    text: "A little creative project I have been working on!",
-    likes: 580, comments: 64, views: 4500, image: "🎨",
-  },
-  {
-    user: "Alex", username: "@alexplays", avatar: "🪐", time: "3 hours ago",
-    text: "This game genuinely scared me...",
-    likes: 390, comments: 42, views: 2800, image: "👻",
-  },
+  { user: "Mia", username: "@miacreates", avatar: "🦋", time: "1 hour ago", text: "A little creative project I have been working on!", likes: 580, comments: 64, views: 4500, image: "🎨" },
+  { user: "Alex", username: "@alexplays", avatar: "🪐", time: "3 hours ago", text: "This game genuinely scared me...", likes: 390, comments: 42, views: 2800, image: "👻" },
 ];
 
 const communities = [
-  {
-    name: "Cozy Corner", icon: "☁️",
-    banner: "community-cloud",
-    bio: "A cozy little community to meet people and make friends.",
-    tags: ["Social", "Friends", "Lifestyle"], members: 1240,
-  },
-  {
-    name: "Pixel Players", icon: "🎮",
-    banner: "community-pixel",
-    bio: "For gamers, gaming friends, and everything in between.",
-    tags: ["Gaming", "Community"], members: 860,
-  },
-  {
-    name: "Creative Space", icon: "🎨",
-    banner: "community-creative",
-    bio: "Share your creations, ideas, and inspiration.",
-    tags: ["Art", "Creativity"], members: 520,
-  },
+  { name: "Music", icon: "🎧", banner: "community-music", members: "24.7k", description: "Discover music and share your favourites.", pings: 3, unreadMessages: 12 },
+  { name: "Gaming", icon: "🎮", banner: "community-gaming", members: "18.9k", description: "Find gaming friends and share your adventures.", pings: 0, unreadMessages: 8 },
+  { name: "Art & Creativity", icon: "🎨", banner: "community-art", members: "12.3k", description: "Share your creativity and inspiration.", pings: 1, unreadMessages: 0 },
+  { name: "Cloud", icon: "☁️", banner: "community-cloud", members: "10.1k", description: "A cozy place to meet new people.", pings: 0, unreadMessages: 0 },
 ];
+
+const serverInformation = {
+  Music: {
+    icon: "🎧",
+    description: "A place for music lovers.",
+    channels: [
+      { category: "WELCOME", items: ["welcome", "announcements", "rules"] },
+      { category: "MUSIC", items: ["general", "song-recommendations", "new-releases", "playlists"] },
+      { category: "COMMUNITY", items: ["introductions", "off-topic"] },
+      { category: "VOICE CHANNELS", items: ["Listening Lounge", "Music Hangout"] },
+    ],
+    members: [
+      { name: "Luna", avatar: "🌙", role: "Owner", status: "online" },
+      { name: "Mia", avatar: "🦋", role: "Moderator", status: "online" },
+      { name: "Alex", avatar: "🪐", role: "Member", status: "online" },
+      { name: "Nova", avatar: "🌸", role: "Member", status: "online" },
+      { name: "Sage", avatar: "🍃", role: "Member", status: "offline" },
+    ],
+  },
+  Gaming: {
+    icon: "🎮",
+    description: "Find gaming friends and share your adventures.",
+    channels: [
+      { category: "WELCOME", items: ["welcome", "announcements", "rules"] },
+      { category: "GAMING", items: ["general", "looking-for-a-game", "game-recommendations", "screenshots"] },
+      { category: "GAMES", items: ["roblox", "minecraft", "other-games"] },
+      { category: "VOICE CHANNELS", items: ["Gaming Lounge", "Party Room"] },
+    ],
+    members: [
+      { name: "Alex", avatar: "🪐", role: "Owner", status: "online" },
+      { name: "Luna", avatar: "🌙", role: "Moderator", status: "online" },
+      { name: "Mia", avatar: "🦋", role: "Member", status: "online" },
+      { name: "Kai", avatar: "🐈", role: "Member", status: "online" },
+      { name: "Ash", avatar: "🦇", role: "Member", status: "offline" },
+    ],
+  },
+  "Art & Creativity": {
+    icon: "🎨",
+    description: "A cozy space to share your creativity.",
+    channels: [
+      { category: "WELCOME", items: ["welcome", "announcements", "rules"] },
+      { category: "CREATIVITY", items: ["general", "art-sharing", "work-in-progress", "inspiration"] },
+      { category: "OTHER CREATIONS", items: ["crafts", "writing", "photography"] },
+      { category: "VOICE CHANNELS", items: ["Creative Lounge"] },
+    ],
+    members: [
+      { name: "Mia", avatar: "🦋", role: "Owner", status: "online" },
+      { name: "Luna", avatar: "🌙", role: "Moderator", status: "online" },
+      { name: "Alex", avatar: "🪐", role: "Member", status: "online" },
+      { name: "Ivy", avatar: "🌿", role: "Member", status: "offline" },
+    ],
+  },
+  Cloud: {
+    icon: "☁️",
+    description: "A cozy place to meet new people.",
+    channels: [
+      { category: "WELCOME", items: ["welcome", "announcements", "rules"] },
+      { category: "HANGOUT", items: ["general", "introductions", "daily-chat", "memes"] },
+      { category: "COMMUNITY", items: ["pictures", "recommendations", "off-topic"] },
+      { category: "VOICE CHANNELS", items: ["Cozy Corner", "Late Night Chat"] },
+    ],
+    members: [
+      { name: "Luna", avatar: "🌙", role: "Owner", status: "online" },
+      { name: "Nova", avatar: "🌸", role: "Moderator", status: "online" },
+      { name: "Mia", avatar: "🦋", role: "Member", status: "online" },
+      { name: "Sage", avatar: "🍃", role: "Member", status: "offline" },
+    ],
+  },
+};
+
+const initialServerMessages = {
+  general: [
+    { id: 1, user: "Luna", avatar: "🌙", time: "10:42 AM", text: "Hiii everyone!! Welcome to the server ♡", role: "Owner" },
+    { id: 2, user: "Mia", avatar: "🦋", time: "10:45 AM", text: "I'm so happy this place is finally open!!", role: "Moderator" },
+    { id: 3, user: "Alex", avatar: "🪐", time: "10:49 AM", text: "This is such a cute layout omg", role: "Member" },
+    { id: 4, user: "Luna", avatar: "🌙", time: "10:52 AM", text: "Feel free to introduce yourselves and make yourselves at home!", role: "Owner" },
+  ],
+  introductions: [
+    { id: 5, user: "Mia", avatar: "🦋", time: "Yesterday", text: "Hi!! I'm Mia. I love art, music, and meeting new people!", role: "Moderator" },
+  ],
+  announcements: [
+    { id: 6, user: "Luna", avatar: "🌙", time: "Today", text: "Welcome to our community! Please take a moment to read the rules.", role: "Owner" },
+  ],
+};
 
 const musicSections = [
   { name: "Discover", icon: Compass },
@@ -113,14 +184,12 @@ const musicMatches = [
   { name: "Alex", username: "@alexplays", avatar: "🪐", compatibility: 82, shared: "6 shared artists" },
 ];
 
-const notificationFilters = [
-  "All", "Likes", "Comments", "Replies", "Follows", "Mentions", "Communities", "Music",
-];
+const notificationFilters = ["All", "Likes", "Comments", "Replies", "Follows", "Mentions", "Communities", "Music"];
 
 const notificationData = [
   { id: 1, type: "Likes", user: "Luna", username: "@lunaa", avatar: "🌙", text: "liked your post.", time: "2 minutes ago", preview: "🌷", unread: true },
   { id: 2, type: "Comments", user: "Alex", username: "@alexplays", avatar: "🪐", text: 'commented on your post: "This is so cool!"', time: "15 minutes ago", preview: "🎮", unread: true },
-  { id: 3, type: "Follows", user: "Mia", username: "@miacreates", avatar: "🦋", text: "started following you.", time: "30 minutes ago", unread: true },
+  { id: 3, type: "Follows", user: "Mia", username: "@miacreates", avatar: "🦋", text: "started following you.", time: "30 minutes ago", preview: "🦋", unread: true },
   { id: 4, type: "Replies", user: "Luna", username: "@lunaa", avatar: "🌙", text: 'replied to your comment: "I agree!!"', time: "1 hour ago", preview: "💬", unread: false },
   { id: 5, type: "Mentions", user: "Alex", username: "@alexplays", avatar: "🪐", text: "mentioned you in a post.", time: "2 hours ago", preview: "✨", unread: true },
   { id: 6, type: "Communities", user: "Cozy Corner", username: "Community", avatar: "☁️", text: "posted an announcement in a community you're in.", time: "3 hours ago", preview: "📢", unread: false },
@@ -130,15 +199,325 @@ const notificationData = [
   { id: 10, type: "Communities", user: "Pixel Players", username: "Community", avatar: "🎮", text: "has a new community event coming up.", time: "Yesterday", preview: "🎉", unread: false },
 ];
 
-const sidebarCommunities = [
-  { icon: "☁️", name: "Cozy Corner" },
-  { icon: "🎮", name: "Pixel Players" },
-  { icon: "🎨", name: "Creative Space" },
-  { icon: "🌙", name: "Moonlight Club" },
+const whatsNew = [
+  { image: "🎧", title: "New playlist drops in Music!", time: "2h ago" },
+  { image: "🌙", title: "Your friend is now online ♡", time: "3h ago" },
+  { image: "🌸", title: "Check out this amazing post!", time: "5h ago" },
 ];
+
+const trendingTags = ["#billieeilish", "#gaming", "#aesthetic", "#cats", "#art"];
+
+/* =========================================
+   SERVER VIEW
+========================================= */
+
+function ServerView({
+  community,
+  channel,
+  setChannel,
+  messages,
+  onSend,
+  onBack,
+  expanded,
+  setExpanded,
+  onNavigate,
+  onSwitchServer,
+  theme,
+  toggleTheme,
+}) {
+  const [draft, setDraft] = useState("");
+  const [showMembers, setShowMembers] = useState(true);
+
+  const server = serverInformation[community] || serverInformation.Cloud;
+  const currentCommunity = communities.find((item) => item.name === community);
+  const currentMessages = messages[channel] || [];
+
+  const sendMessage = (event) => {
+    event.preventDefault();
+    if (!draft.trim()) return;
+    onSend(channel, draft.trim());
+    setDraft("");
+  };
+
+  const regularNav = [
+    { name: "Home", icon: Home },
+    { name: "Explore", icon: Compass },
+    { name: "Music", icon: Music },
+    { name: "Communities", icon: Users },
+    { name: "Create", icon: Plus },
+    { name: "Library", icon: Library },
+    { name: "Notifications", icon: Bell },
+    { name: "Messages", icon: MessageCircle },
+  ];
+
+  return (
+    <div className={`server-shell ${expanded ? "server-expanded" : "server-collapsed"}`}>
+
+      {/* SERVER NAVIGATION SIDEBAR */}
+
+      <aside className="server-sidebar">
+
+        <div className="server-sidebar-top">
+          <button
+            className="server-expand-button"
+            onClick={() => setExpanded((value) => !value)}
+            title={expanded ? "Collapse sidebar" : "Expand sidebar"}
+          >
+            {expanded ? <PanelLeftClose size={20} /> : <PanelLeft size={20} />}
+          </button>
+
+          {expanded && <strong className="server-brand-name">vyra.</strong>}
+        </div>
+
+        {expanded && (
+          <div className="server-expanded-navigation">
+            <p className="server-nav-label">MAIN MENU</p>
+            {regularNav.map(({ name, icon: Icon }) => (
+              <button key={name} onClick={() => onNavigate(name)}>
+                <Icon size={19} />
+                <span>{name}</span>
+              </button>
+            ))}
+
+            <div className="server-nav-divider" />
+
+            <div className="server-nav-heading">
+              <p className="server-nav-label">YOUR COMMUNITIES</p>
+              <button title="Browse communities" onClick={() => onNavigate("Communities")}>
+                <Plus size={16} />
+              </button>
+            </div>
+
+            {communities.map((item) => (
+              <button
+                key={item.name}
+                className={community === item.name ? "selected-server-link" : ""}
+                onClick={() => onSwitchServer(item.name)}
+              >
+                <span className="server-nav-community-icon">{item.icon}</span>
+                <span>{item.name}</span>
+              </button>
+            ))}
+
+            <div className="server-nav-bottom">
+              <button onClick={() => onNavigate("Profile")}>
+                <span className="server-mini-avatar">🌙</span>
+                <span><strong>Luna ♡</strong><small>@luna.vyra</small></span>
+              </button>
+              <button className="server-theme-button" onClick={toggleTheme}>
+                {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!expanded && (
+          <div className="server-compact-navigation">
+            {regularNav.map(({ name, icon: Icon }) => (
+              <button
+                key={name}
+                title={name}
+                onClick={() => onNavigate(name)}
+              >
+                <Icon size={21} />
+              </button>
+            ))}
+
+            <div className="server-compact-divider" />
+
+            {communities.map((item) => (
+              <button
+                key={item.name}
+                title={item.name}
+                className={`server-compact-community ${community === item.name ? "active" : ""}`}
+                onClick={() => onSwitchServer(item.name)}
+              >
+                {item.icon}
+              </button>
+            ))}
+
+            <div className="server-compact-bottom">
+              <button title="Your profile" onClick={() => onNavigate("Profile")}>🌙</button>
+              <button title="Change theme" onClick={toggleTheme}>
+                {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+              </button>
+            </div>
+          </div>
+        )}
+      </aside>
+
+      {/* SERVER CHANNEL SIDEBAR */}
+
+      <aside className="server-channel-sidebar">
+        <div className="server-channel-header">
+          <button className="server-back-button" onClick={onBack} title="Back to previous page">
+            <ArrowLeft size={17} />
+          </button>
+          <div className="server-channel-title">
+            <strong>{community}</strong>
+            <small>{currentCommunity?.members} members</small>
+          </div>
+          <button className="server-header-menu" title="Server options">
+            <MoreHorizontal size={20} />
+          </button>
+        </div>
+
+        <div className="server-channel-scroll">
+          <div className="server-channel-welcome">
+            <span className="server-large-icon">{server.icon}</span>
+            <h2>{community}</h2>
+            <p>{server.description}</p>
+          </div>
+
+          {server.channels.map((group) => (
+            <div className="server-channel-group" key={group.category}>
+              <div className="server-channel-group-heading">
+                <ChevronDown size={13} />
+                <span>{group.category}</span>
+                <button title="Add channel"><Plus size={15} /></button>
+              </div>
+
+              {group.items.map((item) => {
+                const isVoice = group.category === "VOICE CHANNELS";
+                return (
+                  <button
+                    key={item}
+                    className={`server-channel-link ${channel === item ? "active" : ""}`}
+                    onClick={() => setChannel(item)}
+                  >
+                    {isVoice ? <Volume2 size={16} /> : <Hash size={16} />}
+                    <span>{item}</span>
+                    {channel === item && <span className="channel-active-dot" />}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        <div className="server-user-controls">
+          <div className="server-user-avatar">🌙</div>
+          <div className="server-user-info">
+            <strong>Luna ♡</strong>
+            <small>Online</small>
+          </div>
+          <button title="Mute microphone"><Mic size={17} /></button>
+          <button title="User settings"><Settings size={17} /></button>
+        </div>
+      </aside>
+
+      {/* CHAT AREA */}
+
+      <section className="server-chat-area">
+        <header className="server-chat-header">
+          <div className="server-chat-header-title">
+            <Hash size={19} />
+            <strong>{channel}</strong>
+            <span className="server-chat-header-description">
+              Welcome to #{channel}
+            </span>
+          </div>
+          <div className="server-chat-header-actions">
+            <button title="Pinned messages"><Pin size={18} /></button>
+            <button
+              title="Toggle member list"
+              className={showMembers ? "active" : ""}
+              onClick={() => setShowMembers((value) => !value)}
+            >
+              <Users size={19} />
+            </button>
+            <button title="Search messages"><Search size={19} /></button>
+          </div>
+        </header>
+
+        <div className="server-messages-area">
+          <div className="server-channel-start">
+            <div className="server-channel-start-icon">{server.icon}</div>
+            <h2>Welcome to #{channel}!</h2>
+            <p>This is the beginning of the conversation.</p>
+          </div>
+
+          {currentMessages.map((message) => (
+            <article className="server-message" key={message.id}>
+              <div className="server-message-avatar">{message.avatar}</div>
+              <div className="server-message-content">
+                <div className="server-message-heading">
+                  <strong>{message.user}</strong>
+                  {message.role === "Owner" && <span className="server-role owner">OWNER</span>}
+                  {message.role === "Moderator" && <span className="server-role moderator">MOD</span>}
+                  <time>{message.time}</time>
+                </div>
+                <p>{message.text}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <form className="server-message-form" onSubmit={sendMessage}>
+          <button type="button" title="Add attachment"><Plus size={21} /></button>
+          <input
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder={`Message #${channel}`}
+            aria-label={`Message ${channel}`}
+          />
+          <button type="button" title="Add emoji"><Smile size={20} /></button>
+          <button type="submit" className="server-send-button" title="Send message">
+            <Send size={18} />
+          </button>
+        </form>
+      </section>
+
+      {/* MEMBER LIST */}
+
+      {showMembers && (
+        <aside className="server-member-sidebar">
+          <div className="server-member-header">
+            <strong>Members</strong>
+            <span>{server.members.length}</span>
+          </div>
+
+          <div className="server-member-group">
+            <p>ONLINE — {server.members.filter((member) => member.status === "online").length}</p>
+            {server.members.filter((member) => member.status === "online").map((member) => (
+              <div className="server-member" key={member.name}>
+                <div className="server-member-avatar">
+                  {member.avatar}
+                  <span className="member-online-indicator" />
+                </div>
+                <div>
+                  <strong>{member.name}</strong>
+                  {member.role !== "Member" && <small>{member.role}</small>}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="server-member-group">
+            <p>OFFLINE — {server.members.filter((member) => member.status === "offline").length}</p>
+            {server.members.filter((member) => member.status === "offline").map((member) => (
+              <div className="server-member offline" key={member.name}>
+                <div className="server-member-avatar">{member.avatar}</div>
+                <div>
+                  <strong>{member.name}</strong>
+                  {member.role !== "Member" && <small>{member.role}</small>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </aside>
+      )}
+    </div>
+  );
+}
+
+/* =========================================
+   APP
+========================================= */
 
 function App() {
   const [activeTab, setActiveTab] = useState("Home");
+  const [theme, setTheme] = useState("dark");
   const [trendingTab, setTrendingTab] = useState("Posts");
   const [followed, setFollowed] = useState([]);
   const [dismissed, setDismissed] = useState([]);
@@ -152,6 +531,60 @@ function App() {
   const [readNotifications, setReadNotifications] = useState([]);
   const [searchValue, setSearchValue] = useState("");
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+
+  const [activeCommunity, setActiveCommunity] = useState(null);
+  const [activeChannel, setActiveChannel] = useState("general");
+  const [serverSidebarExpanded, setServerSidebarExpanded] = useState(true);
+  const [previousTab, setPreviousTab] = useState("Home");
+  const [serverMessages, setServerMessages] = useState(initialServerMessages);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  const navigate = (tab) => {
+    setActiveTab(tab);
+    setActiveCommunity(null);
+    setShowMobileMenu(false);
+  };
+
+  const openCommunity = (name) => {
+    setPreviousTab(activeTab === "Server" ? previousTab : activeTab);
+    setActiveCommunity(name);
+    setActiveChannel("general");
+    setActiveTab("Server");
+    setShowMobileMenu(false);
+  };
+
+  const switchServer = (name) => {
+    setActiveCommunity(name);
+    setActiveChannel("general");
+  };
+
+  const leaveServer = () => {
+    setActiveCommunity(null);
+    setActiveTab(previousTab || "Home");
+  };
+
+  const sendServerMessage = (channel, text) => {
+    const newMessage = {
+      id: Date.now(),
+      user: "Luna",
+      avatar: "🌙",
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      text,
+      role: "Owner",
+    };
+
+    setServerMessages((previous) => ({
+      ...previous,
+      [channel]: [...(previous[channel] || []), newMessage],
+    }));
+  };
+
+  const toggleTheme = () => {
+    setTheme((current) => current === "dark" ? "light" : "dark");
+  };
 
   const toggleFollow = (name) => {
     setFollowed((prev) =>
@@ -175,29 +608,24 @@ function App() {
 
   const voteSong = (likedSong) => {
     const song = sampleSongs[musicIndex];
+
     if (likedSong) {
-      setMusicLiked((prev) =>
-        prev.some((item) => item.title === song.title) ? prev : [...prev, song]
-      );
+      setMusicLiked((prev) => prev.some((item) => item.title === song.title) ? prev : [...prev, song]);
       setMusicDisliked((prev) => prev.filter((item) => item.title !== song.title));
     } else {
-      setMusicDisliked((prev) =>
-        prev.some((item) => item.title === song.title) ? prev : [...prev, song]
-      );
+      setMusicDisliked((prev) => prev.some((item) => item.title === song.title) ? prev : [...prev, song]);
       setMusicLiked((prev) => prev.filter((item) => item.title !== song.title));
     }
+
     setMusicIndex((prev) => (prev + 1) % sampleSongs.length);
   };
 
-  const filteredNotifications =
-    notificationFilter === "All"
-      ? notificationData
-      : notificationData.filter((item) => item.type === notificationFilter);
+  const filteredNotifications = notificationFilter === "All"
+    ? notificationData
+    : notificationData.filter((item) => item.type === notificationFilter);
 
   const markNotificationRead = (id) => {
-    setReadNotifications((prev) =>
-      prev.includes(id) ? prev : [...prev, id]
-    );
+    setReadNotifications((prev) => prev.includes(id) ? prev : [...prev, id]);
   };
 
   const markAllNotificationsRead = () => {
@@ -225,636 +653,472 @@ function App() {
     { name: "Home", icon: Home },
     { name: "Explore", icon: Compass },
     { name: "Music", icon: Music },
+    { name: "Communities", icon: Users },
+    { name: "Create", icon: Plus },
+    { name: "Library", icon: Library },
     { name: "Notifications", icon: Bell },
-    { name: "Profile", icon: User },
+    { name: "Messages", icon: MessageCircle },
   ];
 
   return (
-    <div className="app-shell">
-      <aside className={`sidebar ${showMobileMenu ? "sidebar-open" : ""}`}>
-        <button
-          className="brand-mark"
-          onClick={() => setActiveTab("Messages")}
-          title="Open messages"
-        >
-          <span>v</span>
-          <i>✦</i>
-        </button>
+    <div className={`app-shell ${theme === "light" ? "light-mode" : ""}`}>
 
-        <div className="sidebar-label">YOUR SPACE</div>
+      {activeTab === "Server" && activeCommunity ? (
+        <ServerView
+          community={activeCommunity}
+          channel={activeChannel}
+          setChannel={setActiveChannel}
+          messages={serverMessages}
+          onSend={sendServerMessage}
+          onBack={leaveServer}
+          expanded={serverSidebarExpanded}
+          setExpanded={setServerSidebarExpanded}
+          onNavigate={navigate}
+          onSwitchServer={switchServer}
+          theme={theme}
+          toggleTheme={toggleTheme}
+        />
+      ) : (
+        <>
+          {/* LEFT SIDEBAR */}
 
-        <button
-          className="sidebar-home-button"
-          onClick={() => setActiveTab("Messages")}
-          title="Direct messages"
-        >
-          <MessageCircle size={20} />
-        </button>
-
-        <div className="sidebar-divider">
-          <span />
-        </div>
-
-        <div className="sidebar-community-list">
-          {sidebarCommunities.map((community, index) => (
-            <button
-              className={`server-icon ${index === 0 ? "active-server" : ""}`}
-              key={community.name}
-              title={community.name}
-            >
-              {community.icon}
+          <aside className={`sidebar ${showMobileMenu ? "mobile-open" : ""}`}>
+            <button className="brand-mark" onClick={() => navigate("Home")} title="Vyra home">
+              <span>✦</span>
+              <strong>vyra.</strong>
             </button>
-          ))}
-        </div>
 
-        <button className="add-server" title="Add a community">
-          <Plus size={21} />
-        </button>
+            <nav className="sidebar-navigation">
+              {navItems.map(({ name, icon: Icon }) => (
+                <button
+                  key={name}
+                  className={`sidebar-nav-item ${activeTab === name ? "active" : ""}`}
+                  onClick={() => navigate(name)}
+                >
+                  <Icon size={20} />
+                  <span>{name}</span>
+                  {name === "Notifications" && unreadCount > 0 && (
+                    <span className="sidebar-count">{unreadCount}</span>
+                  )}
+                </button>
+              ))}
+            </nav>
 
-        <div className="sidebar-bottom">
-          <button className="sidebar-button" title="Settings">
-            <Settings size={20} />
-          </button>
-        </div>
-      </aside>
+            <div className="sidebar-divider" />
 
-      <main className="main-area">
-        <header className="topbar">
-          <div className="topbar-brand">
-            <button
-              className="mobile-menu-button"
-              onClick={() => setShowMobileMenu((value) => !value)}
-              aria-label="Toggle sidebar"
-            >
-              <Menu size={20} />
-            </button>
-            <span className="topbar-logo">vyra</span>
-            <span className="brand-sparkle">✦</span>
-          </div>
-
-          <nav className="top-navigation">
-            {navItems.map(({ name, icon: Icon }) => (
-              <button
-                key={name}
-                className={`nav-tab ${
-                  activeTab === name ||
-                  (activeTab === "Categories" && name === "Explore")
-                    ? "selected"
-                    : ""
-                }`}
-                onClick={() => {
-                  setActiveTab(name);
-                  setShowMobileMenu(false);
-                }}
-              >
-                <Icon size={17} />
-                <span>{name}</span>
-                {name === "Notifications" && unreadCount > 0 && (
-                  <span className="nav-notification-dot" />
-                )}
+            <div className="sidebar-profile">
+              <button className="sidebar-profile-button" onClick={() => navigate("Profile")}>
+                <span className="sidebar-profile-avatar">🌙</span>
+                <span className="sidebar-profile-name">
+                  <strong>Luna ♡</strong>
+                  <small>@luna.vyra</small>
+                </span>
+                <ChevronRight size={17} />
               </button>
-            ))}
-          </nav>
-
-          <div className="topbar-right">
-            <button
-              className="icon-button top-search-button"
-              onClick={() => setActiveTab("Explore")}
-              title="Search Vyra"
-            >
-              <Search size={19} />
-            </button>
-            <button
-              className="my-avatar"
-              onClick={() => setActiveTab("Profile")}
-              title="Your profile"
-            >
-              🌙
-            </button>
-          </div>
-        </header>
-
-        <div className="page-content">
-          {activeTab === "Home" && (
-            <div className="home-layout">
-              <section className="feed">
-                <div className="welcome">
-                  <div className="welcome-copy">
-                    <p className="eyebrow">A LITTLE SPACE TO BE YOU</p>
-                    <h1>Your world, your people.</h1>
-                    <p>Find your place, share your moments, and make connections.</p>
-                    <button className="welcome-button" onClick={() => setActiveTab("Explore")}>
-                      Explore Vyra <ChevronRight size={16} />
-                    </button>
-                  </div>
-                  <div className="welcome-art" aria-hidden="true">
-                    <span className="welcome-cloud">☁</span>
-                    <span className="welcome-flower">✿</span>
-                    <span className="welcome-star star-one">✧</span>
-                    <span className="welcome-star star-two">✦</span>
-                    <span className="welcome-moon">☾</span>
-                  </div>
-                </div>
-
-                <div className="home-section-heading">
-                  <div>
-                    <p className="eyebrow">YOUR COMMUNITY</p>
-                    <h2>What's happening?</h2>
-                  </div>
-                  <button className="text-button" onClick={() => setActiveTab("Explore")}>
-                    Explore <ChevronRight size={15} />
-                  </button>
-                </div>
-
-                <div className="create-post">
-                  <div className="my-avatar">🌙</div>
-                  <button className="post-input">Share something with your people...</button>
-                  <button className="post-create-button">
-                    <Plus size={17} />
-                    <span>Post</span>
-                  </button>
-                </div>
-
-                <div className="feed-heading">
-                  <div>
-                    <h2>Your feed</h2>
-                    <p>A little bit of everything you follow.</p>
-                  </div>
-                  <button className="feed-sort">For you <ChevronRight size={14} /></button>
-                </div>
-
-                {posts.map((post, index) => (
-                  <article className="post-card" key={index}>
-                    <div className="post-header">
-                      <div className="post-avatar">{post.avatar}</div>
-                      <div className="post-user">
-                        <strong>{post.user}</strong>
-                        <span>{post.username} · {post.time}</span>
-                      </div>
-                      <button className="icon-button post-more" title="More options">
-                        <MoreHorizontal size={21} />
-                      </button>
-                    </div>
-
-                    <p className="post-text">{post.text}</p>
-                    <div className={`post-image ${post.imageClass}`}>
-                      <span>{post.image}</span>
-                      <i>✧</i>
-                    </div>
-
-                    <div className="post-actions">
-                      <button
-                        className={liked.includes(index) ? "action-liked" : ""}
-                        onClick={() => toggleLike(index)}
-                      >
-                        <Heart size={18} fill={liked.includes(index) ? "currentColor" : "none"} />
-                        {post.likes + (liked.includes(index) ? 1 : 0)}
-                      </button>
-                      <button><MessageCircle size={18} />{post.comments}</button>
-                      <button><Eye size={18} />{post.views.toLocaleString()}</button>
-                      <button
-                        className={`save-action ${saved.includes(index) ? "action-saved" : ""}`}
-                        onClick={() => toggleSave(index)}
-                        title="Save post"
-                      >
-                        <Bookmark size={18} fill={saved.includes(index) ? "currentColor" : "none"} />
-                      </button>
-                      <button title="Share"><Send size={17} /></button>
-                    </div>
-                  </article>
-                ))}
-              </section>
-
-              <aside className="right-rail">
-                <div className="discover-panel">
-                  <div className="panel-heading">
-                    <div>
-                      <p className="eyebrow">NEW CONNECTIONS</p>
-                      <h2>People to discover</h2>
-                    </div>
-                    <button className="round-arrow" title="See all people"><ChevronRight size={17} /></button>
-                  </div>
-
-                  {people
-                    .filter((person) => !dismissed.includes(person.name))
-                    .map((person) => (
-                      <div className="person-card" key={person.name}>
-                        <div className="person-avatar">{person.avatar}</div>
-                        <div className="person-info">
-                          <strong className="person-name">{person.name}</strong>
-                          <span className="person-username">{person.username}</span>
-                          <div className="person-social-stats">
-                            <span><strong>{person.following.toLocaleString()}</strong>Following</span>
-                            <span>
-                              <strong>
-                                {(person.followers + (followed.includes(person.name) ? 1 : 0)).toLocaleString()}
-                              </strong>
-                              Followers
-                            </span>
-                          </div>
-                          <small className="person-mutuals">{person.mutuals}</small>
-                        </div>
-                        <div className="person-actions">
-                          <button className="follow-button" onClick={() => toggleFollow(person.name)}>
-                            {followed.includes(person.name) ? "Following" : "Follow"}
-                          </button>
-                          <button
-                            className="dismiss-button"
-                            onClick={() => setDismissed((prev) => [...prev, person.name])}
-                            title="Dismiss suggestion"
-                          >
-                            <X size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-
-                  <div className="panel-promo">
-                    <div className="promo-icon"><Sparkles size={19} /></div>
-                    <h3>Your people are out there.</h3>
-                    <p>Find communities and people who share the things you love.</p>
-                    <button onClick={() => setActiveTab("Explore")}>
-                      Discover more <ChevronRight size={15} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="rail-note">
-                  <span>✿</span>
-                  <div>
-                    <strong>A little reminder</strong>
-                    <p>You belong here. Make yourself at home.</p>
-                  </div>
-                </div>
-              </aside>
             </div>
-          )}
 
-          {activeTab === "Explore" && (
-            <section className="explore-page">
-              <div className="page-hero explore-hero">
-                <div>
-                  <p className="eyebrow">A WORLD OF POSSIBILITIES</p>
-                  <h1>Explore Vyra</h1>
-                  <p>Find communities, posts, and people you'll love.</p>
-                </div>
-                <div className="page-hero-decoration">✿</div>
-              </div>
+            <div className="sidebar-bottom">
+              <button className="sidebar-button" title="Settings"><Settings size={19} /></button>
+              <button className="sidebar-button" onClick={toggleTheme} title="Change theme">
+                {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+              </button>
+            </div>
+          </aside>
 
-              <div className="explore-search">
+          {/* MAIN AREA */}
+
+          <main className="main-area">
+            <header className="topbar">
+              <button className="mobile-menu-button" onClick={() => setShowMobileMenu((value) => !value)} aria-label="Toggle sidebar">
+                <Menu size={20} />
+              </button>
+
+              <div className="topbar-search">
                 <Search size={19} />
                 <input
                   value={searchValue}
                   onChange={(event) => setSearchValue(event.target.value)}
-                  placeholder="Search people, communities, and more..."
+                  onFocus={() => {
+                    if (activeTab === "Home") navigate("Explore");
+                  }}
+                  placeholder="Search Vyra..."
                 />
               </div>
 
-              <section className="explore-section">
-                <div className="section-heading">
-                  <div><h2>Explore categories</h2><p>Find your corner of Vyra.</p></div>
-                  <button className="see-all-categories" onClick={() => setActiveTab("Categories")}>
-                    See all <ChevronRight size={15} />
-                  </button>
-                </div>
-                <div className="category-row">
-                  {categories.slice(0, 6).map((category) => {
-                    const Icon = category.icon;
-                    return (
-                      <button className="category-card" key={category.name}>
-                        <span className="category-icon"><Icon size={19} /></span>
-                        <span>{category.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
+              <div className="topbar-right">
+                <button className="icon-button" title="Discover"><Sparkles size={20} /></button>
+                <button className="icon-button" onClick={toggleTheme} title="Change theme">
+                  {theme === "dark" ? <Moon size={21} /> : <Sun size={21} />}
+                </button>
+                <button className="my-avatar" onClick={() => navigate("Profile")} title="Your profile">🌙</button>
+              </div>
+            </header>
 
-              <section className="explore-section">
-                <div className="section-heading">
-                  <div><h2>Trending on Vyra</h2><p>The posts and videos people are enjoying.</p></div>
-                  <div className="trending-tabs">
-                    <button className={trendingTab === "Posts" ? "active" : ""} onClick={() => setTrendingTab("Posts")}>Posts</button>
-                    <button className={trendingTab === "Videos" ? "active" : ""} onClick={() => setTrendingTab("Videos")}>Videos</button>
-                  </div>
-                </div>
-                <div className="trending-grid">
-                  {currentTrending.map((item, index) => (
-                    <article className="trending-card" key={index}>
-                      <div className="trending-image">
-                        <span>{item.image}</span>
-                        <span className="trending-label">✦ TRENDING</span>
+            <div className="page-content">
+
+              {/* HOME */}
+
+              {activeTab === "Home" && (
+                <div className="home-layout">
+                  <section className="feed">
+                    <div className="welcome">
+                      <div className="welcome-copy">
+                        <h1>Hey Luna ♡</h1>
+                        <p className="welcome-subtitle">Welcome back to Vyra.</p>
+                        <p className="welcome-tagline">Discover. Create. Belong.</p>
+                        <button className="welcome-button" onClick={() => navigate("Explore")}>Explore more <ChevronRight size={16} /></button>
                       </div>
-                      <div className="trending-content">
+                      <div className="welcome-art" aria-hidden="true">
+                        <span className="welcome-star star-one">✦</span>
+                        <span className="welcome-star star-two">✧</span>
+                        <span className="welcome-star star-three">✦</span>
+                        <span className="welcome-moon">☾</span>
+                        <span className="welcome-flower">✿</span>
+                      </div>
+                    </div>
+
+                    <div className="create-post">
+                      <div className="my-avatar">🌙</div>
+                      <button className="post-input" onClick={() => navigate("Create")}>Create a post...</button>
+                      <button className="create-post-icon" onClick={() => navigate("Create")} title="Add image"><ImagePlus size={19} /></button>
+                      <button className="create-post-icon" onClick={() => navigate("Create")} title="Add music"><Music size={19} /></button>
+                      <button className="create-post-icon" onClick={() => navigate("Create")} title="Add link"><Link size={19} /></button>
+                      <button className="post-send-button" onClick={() => navigate("Create")} title="Create post"><Send size={18} /></button>
+                    </div>
+
+                    <div className="home-section-heading">
+                      <h2>Your communities</h2>
+                      <button className="text-button" onClick={() => navigate("Communities")}>See all <ChevronRight size={15} /></button>
+                    </div>
+
+                    <div className="home-community-row">
+                      {communities.map((community) => (
+                        <button className="home-community-card" key={community.name} onClick={() => openCommunity(community.name)}>
+                          <strong>{community.name}</strong>
+                          <small>{community.members} members</small>
+                          <div className="community-status-row">
+                            {community.pings > 0 && <span className="community-ping-indicator"><AtSign size={13} />{community.pings} {community.pings === 1 ? "ping" : "pings"}</span>}
+                            {community.unreadMessages > 0 && <span className="community-unread-indicator"><MessageCircle size={13} />{community.unreadMessages} unread</span>}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="feed-heading">
+                      <div><h2>Your feed</h2><p>A little bit of everything you follow.</p></div>
+                      <button className="feed-sort">For you <ChevronRight size={14} /></button>
+                    </div>
+
+                    {posts.map((post, index) => (
+                      <article className="post-card" key={index}>
                         <div className="post-header">
-                          <div className="post-avatar">{item.avatar}</div>
-                          <div className="post-user"><strong>{item.user}</strong><span>{item.username}</span></div>
+                          <div className="post-avatar">{post.avatar}</div>
+                          <div className="post-user"><strong>{post.user}</strong><span>{post.username} · {post.time}</span></div>
+                          <button className="icon-button post-more" title="More options"><MoreHorizontal size={21} /></button>
                         </div>
-                        <p>{item.text}</p>
-                        <div className="trending-stats">
-                          <span><Eye size={14} />{item.views.toLocaleString()}</span>
-                          <span><Heart size={14} />{item.likes}</span>
-                          <span><MessageCircle size={14} />{item.comments}</span>
+                        <p className="post-text">{post.text}</p>
+                        <div className={`post-image ${post.imageClass}`}><span>{post.image}</span><i>✧</i></div>
+                        <div className="post-actions">
+                          <button className={liked.includes(index) ? "action-liked" : ""} onClick={() => toggleLike(index)}>
+                            <Heart size={18} fill={liked.includes(index) ? "currentColor" : "none"} />
+                            {post.likes + (liked.includes(index) ? 1 : 0)}
+                          </button>
+                          <button><MessageCircle size={18} />{post.comments}</button>
+                          <button><Eye size={18} />{post.views.toLocaleString()}</button>
+                          <button className={`save-action ${saved.includes(index) ? "action-saved" : ""}`} onClick={() => toggleSave(index)} title="Save post">
+                            <Bookmark size={18} fill={saved.includes(index) ? "currentColor" : "none"} />
+                          </button>
+                          <button title="Share"><Send size={17} /></button>
                         </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
+                      </article>
+                    ))}
+                  </section>
 
-              <section className="explore-section">
-                <div className="section-heading">
-                  <div><h2>Communities you might love</h2><p>Find your people and join the conversation.</p></div>
-                  <button className="text-button">See all <ChevronRight size={15} /></button>
-                </div>
-                <div className="community-grid">
-                  {communities.map((community) => (
-                    <article className="community-card" key={community.name}>
-                      <div className={`community-banner ${community.banner}`}>
-                        <span>✧</span><span>✿</span><span>☁</span>
-                      </div>
-                      <div className="community-details">
-                        <div className="community-icon">{community.icon}</div>
-                        <h3>{community.name}</h3>
-                        <p>{community.bio}</p>
-                        <div className="community-tags">
-                          {community.tags.map((tag) => <span key={tag}>#{tag}</span>)}
-                        </div>
-                        <div className="community-footer">
-                          <span><Users size={14} />{community.members.toLocaleString()} members</span>
-                          <button>Explore <ChevronRight size={13} /></button>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-            </section>
-          )}
-
-          {activeTab === "Categories" && (
-            <section className="categories-page">
-              <button className="categories-back-button" onClick={() => setActiveTab("Explore")}>
-                <ArrowLeft size={17} /> Back to Explore
-              </button>
-              <div className="page-hero categories-hero">
-                <div>
-                  <p className="eyebrow">FIND YOUR COMMUNITY</p>
-                  <h1>Explore Categories</h1>
-                  <p>Discover communities and content based on your interests.</p>
-                </div>
-                <div className="page-hero-decoration">✧</div>
-              </div>
-              <div className="category-grid">
-                {categories.map((category) => {
-                  const Icon = category.icon;
-                  return (
-                    <button className="category-card" key={category.name}>
-                      <span className="category-icon"><Icon size={22} /></span>
-                      <span>{category.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {activeTab === "Music" && (
-            <section className="music-page">
-              <div className="page-hero music-header">
-                <div>
-                  <p className="eyebrow">YOUR SOUND. YOUR PEOPLE.</p>
-                  <h1>Music</h1>
-                  <p>Discover music, find your sound, and meet people who get it.</p>
-                </div>
-                <div className="music-header-icon">🎧</div>
-              </div>
-
-              <div className="music-navigation">
-                {musicSections.map(({ name, icon: Icon }) => (
-                  <button
-                    key={name}
-                    className={musicSection === name ? "music-nav-active" : ""}
-                    onClick={() => setMusicSection(name)}
-                  >
-                    <Icon size={17} /><span>{name}</span>
-                  </button>
-                ))}
-              </div>
-
-              {musicSection === "Discover" && (
-                <>
-                  <div className="music-hero">
-                    <div>
-                      <span className="music-tag">GET TO KNOW YOUR SOUND</span>
-                      <h2>Find your sound.</h2>
-                      <p>Take the music taste test and let Vyra learn what you love listening to.</p>
-                      <button onClick={() => setMusicSection("Taste Test")}>Start taste test <ChevronRight size={16} /></button>
-                    </div>
-                    <div className="music-hero-art">♫</div>
-                  </div>
-                  <div className="music-stats">
-                    <div><Heart size={19} /><strong>{musicLiked.length}</strong><span>Liked songs</span></div>
-                    <div><Music size={19} /><strong>{musicDisliked.length}</strong><span>Disliked songs</span></div>
-                    <div><Users size={19} /><strong>{musicMatches.length}</strong><span>Music matches</span></div>
-                  </div>
-                  <div className="music-section-heading"><h2>Start discovering</h2><p>Explore what Vyra Music has to offer.</p></div>
-                  <div className="music-feature-grid">
-                    <button onClick={() => setMusicSection("Taste Test")}><span>💗</span><strong>Music Taste Test</strong><small>Find out what you love.</small></button>
-                    <button onClick={() => setMusicSection("Music Matches")}><span>👥</span><strong>Find Music People</strong><small>Meet people with similar taste.</small></button>
-                    <button onClick={() => setMusicSection("My Library")}><span>🎵</span><strong>Your Music Library</strong><small>Keep track of your favorites.</small></button>
-                    <button onClick={() => setMusicSection("Trending")}><span>✧</span><strong>Trending Music</strong><small>See what's popular.</small></button>
-                  </div>
-                </>
-              )}
-
-              {musicSection === "Taste Test" && (
-                <div className="taste-test-page">
-                  <div className="music-section-heading"><h2>Discover your music taste</h2><p>Listen, decide, and let Vyra learn your preferences.</p></div>
-                  <div className="taste-progress"><div style={{ width: `${((musicIndex + 1) / sampleSongs.length) * 100}%` }} /></div>
-                  <p className="taste-counter">SONG {musicIndex + 1} OF {sampleSongs.length}</p>
-                  <div className="taste-song-card">
-                    <div className="taste-song-art">{sampleSongs[musicIndex].emoji}</div>
-                    <div className="taste-song-info">
-                      <span>{sampleSongs[musicIndex].genre}</span>
-                      <h2>{sampleSongs[musicIndex].title}</h2>
-                      <p>{sampleSongs[musicIndex].artist}</p>
-                    </div>
-                    <div className="taste-preview-placeholder"><Headphones size={17} /><span>Song previews coming next!</span></div>
-                  </div>
-                  <div className="taste-voting">
-                    <button className="taste-dislike" onClick={() => voteSong(false)}><X size={22} /><span>Not for me</span></button>
-                    <button className="taste-like" onClick={() => voteSong(true)}><Heart size={22} /><span>I like it</span></button>
-                  </div>
-                  <p className="taste-hint">Your choices help Vyra understand your music taste.</p>
-                  <button className="music-reset-button" onClick={() => setMusicIndex(0)}>Restart test</button>
-                </div>
-              )}
-
-              {musicSection === "My Library" && (
-                <div className="music-library">
-                  <div className="music-section-heading"><h2>Your music library</h2><p>All the songs you've voted on.</p></div>
-                  <div className="library-columns">
-                    <div className="library-panel">
-                      <h3>💗 Liked songs ({musicLiked.length})</h3>
-                      {musicLiked.length === 0 ? <p>You haven't liked any songs yet.</p> : musicLiked.map((song) => (
-                        <div className="library-song" key={song.title}><span>{song.emoji}</span><div><strong>{song.title}</strong><small>{song.artist}</small></div></div>
+                  <aside className="right-rail">
+                    <div className="whats-new-panel">
+                      <div className="panel-heading"><h2>✦ What's new?</h2></div>
+                      {whatsNew.map((item) => (
+                        <button className="whats-new-item" key={item.title}>
+                          <span className="whats-new-image">{item.image}</span>
+                          <span className="whats-new-copy"><strong>{item.title}</strong><small>{item.time}</small></span>
+                        </button>
                       ))}
                     </div>
-                    <div className="library-panel">
-                      <h3>👎 Disliked songs ({musicDisliked.length})</h3>
-                      {musicDisliked.length === 0 ? <p>You haven't disliked any songs yet.</p> : musicDisliked.map((song) => (
-                        <div className="library-song" key={song.title}><span>{song.emoji}</span><div><strong>{song.title}</strong><small>{song.artist}</small></div></div>
+
+                    <div className="trending-panel">
+                      <div className="panel-heading"><h2><TrendingUp size={17} /> Trending now</h2></div>
+                      <div className="trending-tags">
+                        {trendingTags.map((tag) => (
+                          <button key={tag} onClick={() => { setSearchValue(tag); navigate("Explore"); }}>{tag}</button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="discover-panel">
+                      <div className="panel-heading"><div><p className="eyebrow">NEW CONNECTIONS</p><h2>People to discover</h2></div></div>
+                      {people.filter((person) => !dismissed.includes(person.name)).map((person) => (
+                        <div className="person-card" key={person.name}>
+                          <div className="person-avatar">{person.avatar}</div>
+                          <div className="person-info">
+                            <strong className="person-name">{person.name}</strong>
+                            <span className="person-username">{person.username}</span>
+                            <div className="person-stats">
+                              <span><strong>{person.followers.toLocaleString()}</strong>Followers</span>
+                              <span><strong>{person.following.toLocaleString()}</strong>Following</span>
+                            </div>
+                            <small className="person-mutuals">{person.mutuals}</small>
+                          </div>
+                          <div className="person-actions">
+                            <button className="follow-button" onClick={() => toggleFollow(person.name)}>{followed.includes(person.name) ? "Following" : "Follow"}</button>
+                            <button className="dismiss-button" onClick={() => setDismissed((prev) => [...prev, person.name])} aria-label={`Dismiss ${person.name}`}><X size={14} /></button>
+                          </div>
+                        </div>
                       ))}
                     </div>
-                  </div>
+                  </aside>
                 </div>
               )}
 
-              {musicSection === "Music Matches" && (
-                <div className="music-matches-page">
-                  <div className="music-section-heading"><h2>People who get your music taste</h2><p>Discover people with similar listening preferences.</p></div>
-                  <div className="music-match-grid">
-                    {musicMatches.map((person) => (
-                      <div className="music-match-card" key={person.username}>
-                        <div className="music-match-avatar">{person.avatar}</div>
-                        <h3>{person.name}</h3><span>{person.username}</span>
-                        <div className="compatibility"><strong>{person.compatibility}%</strong><small>Music compatibility</small></div>
-                        <p>{person.shared}</p><button>View profile</button>
+              {/* EXPLORE */}
+
+              {activeTab === "Explore" && (
+                <section className="explore-page">
+                  <div className="page-hero explore-hero">
+                    <div><p className="eyebrow">A WORLD OF POSSIBILITIES</p><h1>Explore Vyra</h1><p>Find communities, posts, and people you'll love.</p></div>
+                    <div className="page-hero-decoration">✧</div>
+                  </div>
+                  <div className="explore-search"><Search size={19} /><input value={searchValue} onChange={(event) => setSearchValue(event.target.value)} placeholder="Search people, communities, and more..." /></div>
+
+                  <section className="explore-section">
+                    <div className="section-heading">
+                      <div><h2>Explore categories</h2><p>Find your corner of Vyra.</p></div>
+                      <button className="see-all-categories" onClick={() => navigate("Categories")}>See all <ChevronRight size={15} /></button>
+                    </div>
+                    <div className="category-row">
+                      {categories.slice(0, 6).map((category) => {
+                        const Icon = category.icon;
+                        return <button className="category-card" key={category.name}><span className="category-icon"><Icon size={19} /></span><span>{category.name}</span></button>;
+                      })}
+                    </div>
+                  </section>
+
+                  <section className="explore-section">
+                    <div className="section-heading">
+                      <div><h2>Trending on Vyra</h2><p>The posts and videos people are enjoying.</p></div>
+                      <div className="trending-tabs">
+                        <button className={trendingTab === "Posts" ? "active" : ""} onClick={() => setTrendingTab("Posts")}>Posts</button>
+                        <button className={trendingTab === "Videos" ? "active" : ""} onClick={() => setTrendingTab("Videos")}>Videos</button>
                       </div>
+                    </div>
+                    <div className="trending-grid">
+                      {currentTrending.map((item, index) => (
+                        <article className="trending-card" key={index}>
+                          <div className="trending-image"><span>{item.image}</span><span className="trending-label">✦ TRENDING</span></div>
+                          <div className="trending-content">
+                            <div className="post-header"><div className="post-avatar">{item.avatar}</div><div className="post-user"><strong>{item.user}</strong><span>{item.username}</span></div></div>
+                            <p>{item.text}</p>
+                            <div className="trending-stats"><span><Eye size={14} />{item.views.toLocaleString()}</span><span><Heart size={14} />{item.likes}</span><span><MessageCircle size={14} />{item.comments}</span></div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="explore-section">
+                    <div className="section-heading"><div><h2>Communities you might love</h2><p>Find your people and join the conversation.</p></div></div>
+                    <div className="community-grid">
+                      {communities.map((community) => (
+                        <article className="community-card" key={community.name}>
+                          <div className={`community-banner ${community.banner}`}><span>✧</span><span>✿</span><span>☁</span></div>
+                          <div className="community-details">
+                            <div className="community-icon">{community.icon}</div>
+                            <h3>{community.name}</h3><p>{community.description}</p>
+                            <div className="community-footer"><span><Users size={14} />{community.members} members</span><button onClick={() => openCommunity(community.name)}>Explore <ChevronRight size={13} /></button></div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                </section>
+              )}
+
+              {/* CATEGORIES */}
+
+              {activeTab === "Categories" && (
+                <section className="categories-page">
+                  <button className="categories-back-button" onClick={() => navigate("Explore")}><ArrowLeft size={17} /> Back to Explore</button>
+                  <div className="page-hero categories-hero"><div><p className="eyebrow">FIND YOUR COMMUNITY</p><h1>Explore Categories</h1><p>Discover communities and content based on your interests.</p></div><div className="page-hero-decoration">✧</div></div>
+                  <div className="category-grid">
+                    {categories.map((category) => {
+                      const Icon = category.icon;
+                      return <button className="category-card" key={category.name}><span className="category-icon"><Icon size={22} /></span><span>{category.name}</span></button>;
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* COMMUNITIES */}
+
+              {activeTab === "Communities" && (
+                <section className="explore-page communities-page">
+                  <div className="page-hero"><div><p className="eyebrow">FIND YOUR PEOPLE</p><h1>Communities</h1><p>Explore the places where you belong.</p></div><div className="page-hero-decoration">✧</div></div>
+                  <div className="community-grid">
+                    {communities.map((community) => (
+                      <article className="community-card community-card-expanded" key={community.name}>
+                        <div className={`community-banner ${community.banner}`}><span>✧</span><span>✿</span><span>☁</span></div>
+                        <div className="community-details">
+                          <div className="community-icon">{community.icon}</div>
+                          <h3>{community.name}</h3><p>{community.description}</p>
+                          <div className="community-footer">
+                            <span><Users size={15} />{community.members} members</span>
+                            <button onClick={() => openCommunity(community.name)}>Explore <ChevronRight size={14} /></button>
+                          </div>
+                          <div className="community-status-row">
+                            {community.pings > 0 && <span className="community-ping-indicator"><AtSign size={13} />{community.pings} {community.pings === 1 ? "ping" : "pings"}</span>}
+                            {community.unreadMessages > 0 && <span className="community-unread-indicator"><MessageCircle size={13} />{community.unreadMessages} unread</span>}
+                            {community.pings === 0 && community.unreadMessages === 0 && <span className="community-caught-up">All caught up ♡</span>}
+                          </div>
+                        </div>
+                      </article>
                     ))}
                   </div>
-                </div>
+                </section>
               )}
 
-              {musicSection === "Trending" && (
-                <div className="music-trending-page">
-                  <div className="music-section-heading"><h2>Trending music</h2><p>Discover songs people are enjoying.</p></div>
-                  <div className="music-trending-list">
-                    {sampleSongs.map((song, index) => (
-                      <div className="music-trending-song" key={song.title}>
-                        <span className="music-trending-number">{index + 1}</span>
-                        <span className="music-trending-emoji">{song.emoji}</span>
-                        <div><strong>{song.title}</strong><small>{song.artist}</small></div>
-                        <span className="music-genre">{song.genre}</span>
-                      </div>
-                    ))}
+              {/* CREATE */}
+
+              {activeTab === "Create" && (
+                <section className="messages-page">
+                  <div className="messages-heading"><p className="eyebrow">SHARE A LITTLE SOMETHING</p><h1>Create a post</h1><p>Share a moment with your Vyra community.</p></div>
+                  <div className="create-post-page">
+                    <div className="my-avatar">🌙</div>
+                    <textarea placeholder="What's on your mind, Luna?" />
+                    <div className="create-post-tools">
+                      <button><ImagePlus size={18} /> Add image</button><button><Music size={18} /> Add music</button><button><Link size={18} /> Add link</button><button className="welcome-button">Share post <Send size={16} /></button>
+                    </div>
                   </div>
-                </div>
+                </section>
               )}
-            </section>
-          )}
 
-          {activeTab === "Notifications" && (
-            <section className="notifications-page">
-              <div className="notifications-header">
-                <div>
-                  <p className="eyebrow">YOUR ACTIVITY</p>
-                  <h1>Notifications</h1>
-                  <p>All the little things happening around your Vyra world.</p>
-                </div>
-                {unreadCount > 0 && (
-                  <button className="notification-mark-read" onClick={markAllNotificationsRead}>
-                    Mark all as read
-                  </button>
-                )}
-              </div>
+              {/* LIBRARY */}
 
-              <div className="notification-filter-bar">
-                {notificationFilters.map((filter) => (
-                  <button
-                    key={filter}
-                    className={`notification-filter ${notificationFilter === filter ? "active" : ""}`}
-                    onClick={() => setNotificationFilter(filter)}
-                  >
-                    {filter}
-                    {filter === "All" && unreadCount > 0 && (
-                      <span className="notification-filter-count">{unreadCount}</span>
-                    )}
-                  </button>
-                ))}
-              </div>
+              {activeTab === "Library" && (
+                <section className="messages-page">
+                  <div className="messages-heading"><p className="eyebrow">YOUR SAVED CORNER</p><h1>Library</h1><p>Posts you've saved for later.</p></div>
+                  {saved.length === 0 ? (
+                    <div className="messages-empty"><div className="messages-empty-art"><Bookmark size={34} /></div><h2>Your library is waiting.</h2><p>Save posts you love and they'll appear here.</p></div>
+                  ) : posts.filter((post, index) => saved.includes(index)).map((post) => (
+                    <article className="post-card" key={post.user}><div className="post-header"><div className="post-avatar">{post.avatar}</div><div className="post-user"><strong>{post.user}</strong><span>{post.username}</span></div></div><p className="post-text">{post.text}</p></article>
+                  ))}
+                </section>
+              )}
 
-              <div className="notification-list">
-                {filteredNotifications.length > 0 ? filteredNotifications.map((notification) => {
-                  const isRead = readNotifications.includes(notification.id) || !notification.unread;
-                  return (
-                    <button
-                      className={`notification-card ${!isRead ? "unread" : ""}`}
-                      key={notification.id}
-                      onClick={() => markNotificationRead(notification.id)}
-                    >
-                      <div className="notification-avatar-wrap">
-                        <div className="notification-avatar">{notification.avatar}</div>
-                        <div className={`notification-type-icon ${notification.type.toLowerCase()}`}>
-                          {getNotificationIcon(notification.type)}
-                        </div>
-                      </div>
-                      <div className="notification-content">
-                        <div className="notification-line">
-                          <strong>{notification.user}</strong>
-                          <span>{notification.username}</span>
-                        </div>
-                        <p>{notification.text}</p>
-                        <span className="notification-time">{notification.time}</span>
-                      </div>
-                      {notification.preview && <div className="notification-preview">{notification.preview}</div>}
-                      {!isRead && <span className="notification-unread-dot" />}
-                    </button>
-                  );
-                }) : (
-                  <div className="notification-empty">
-                    <div className="notification-empty-icon"><Bell size={28} /></div>
-                    <h2>No {notificationFilter.toLowerCase()} yet</h2>
-                    <p>When you get new {notificationFilter.toLowerCase()} notifications, they'll show up here.</p>
+              {/* MUSIC */}
+
+              {activeTab === "Music" && (
+                <section className="music-page">
+                  <div className="page-hero music-header"><div><p className="eyebrow">YOUR SOUND. YOUR PEOPLE.</p><h1>Music</h1><p>Discover music, find your sound, and meet people who get it.</p></div><div className="music-header-icon">🎧</div></div>
+                  <div className="music-navigation">
+                    {musicSections.map(({ name, icon: Icon }) => <button key={name} className={musicSection === name ? "music-nav-active" : ""} onClick={() => setMusicSection(name)}><Icon size={17} /><span>{name}</span></button>)}
                   </div>
-                )}
-              </div>
-            </section>
-          )}
 
-          {activeTab === "Profile" && (
-            <section className="profile-page">
-              <div className="profile-cover">
-                <span>✧</span><span>✿</span><span>☁</span><span>✦</span>
-              </div>
-              <div className="profile-card">
-                <div className="profile-avatar">🌙</div>
-                <div className="profile-details">
-                  <p className="eyebrow">YOUR LITTLE CORNER</p>
-                  <h1>Your profile</h1>
-                  <p>@yourusername</p>
-                  <p className="profile-bio">A little space to share who you are. ✨</p>
-                  <div className="profile-stats">
-                    <span><strong>0</strong> Posts</span>
-                    <span><strong>0</strong> Followers</span>
-                    <span><strong>0</strong> Following</span>
+                  {musicSection === "Discover" && (
+                    <>
+                      <div className="music-hero"><div><span className="music-tag">GET TO KNOW YOUR SOUND</span><h2>Find your sound.</h2><p>Take the music taste test and let Vyra learn what you love listening to.</p><button onClick={() => setMusicSection("Taste Test")}>Start taste test <ChevronRight size={16} /></button></div><div className="music-hero-art">♫</div></div>
+                      <div className="music-stats"><div><Heart size={19} /><strong>{musicLiked.length}</strong><span>Liked songs</span></div><div><Music size={19} /><strong>{musicDisliked.length}</strong><span>Disliked songs</span></div><div><Users size={19} /><strong>{musicMatches.length}</strong><span>Music matches</span></div></div>
+                      <div className="music-section-heading"><h2>Start discovering</h2><p>Explore what Vyra Music has to offer.</p></div>
+                      <div className="music-feature-grid">
+                        <button onClick={() => setMusicSection("Taste Test")}><span>💗</span><strong>Music Taste Test</strong><small>Find out what you love.</small></button>
+                        <button onClick={() => setMusicSection("Music Matches")}><span>👥</span><strong>Find Music People</strong><small>Meet people with similar taste.</small></button>
+                        <button onClick={() => setMusicSection("My Library")}><span>🎵</span><strong>Your Music Library</strong><small>Keep track of your favorites.</small></button>
+                        <button onClick={() => setMusicSection("Trending")}><span>✧</span><strong>Trending Music</strong><small>See what's popular.</small></button>
+                      </div>
+                    </>
+                  )}
+
+                  {musicSection === "Taste Test" && (
+                    <div className="taste-test-page">
+                      <div className="music-section-heading"><h2>Discover your music taste</h2><p>Listen, decide, and let Vyra learn your preferences.</p></div>
+                      <div className="taste-progress"><div style={{ width: `${((musicIndex + 1) / sampleSongs.length) * 100}%` }} /></div>
+                      <p className="taste-counter">SONG {musicIndex + 1} OF {sampleSongs.length}</p>
+                      <div className="taste-song-card">
+                        <div className="taste-song-art">{sampleSongs[musicIndex].emoji}</div>
+                        <div className="taste-song-info"><span>{sampleSongs[musicIndex].genre}</span><h2>{sampleSongs[musicIndex].title}</h2><p>{sampleSongs[musicIndex].artist}</p></div>
+                        <div className="taste-preview-placeholder"><Headphones size={17} /><span>Song previews coming next!</span></div>
+                      </div>
+                      <div className="taste-voting"><button className="taste-dislike" onClick={() => voteSong(false)}><X size={22} /><span>Not for me</span></button><button className="taste-like" onClick={() => voteSong(true)}><Heart size={22} /><span>I like it</span></button></div>
+                      <p className="taste-hint">Your choices help Vyra understand your music taste.</p>
+                      <button className="music-reset-button" onClick={() => setMusicIndex(0)}>Restart test</button>
+                    </div>
+                  )}
+
+                  {musicSection === "My Library" && (
+                    <div className="library-columns">
+                      <div className="library-panel"><h3>💗 Liked songs ({musicLiked.length})</h3>{musicLiked.length === 0 ? <p>You haven't liked any songs yet.</p> : musicLiked.map((song) => <div className="library-song" key={song.title}><span>{song.emoji}</span><div><strong>{song.title}</strong><small>{song.artist}</small></div></div>)}</div>
+                      <div className="library-panel"><h3>👎 Disliked songs ({musicDisliked.length})</h3>{musicDisliked.length === 0 ? <p>You haven't disliked any songs yet.</p> : musicDisliked.map((song) => <div className="library-song" key={song.title}><span>{song.emoji}</span><div><strong>{song.title}</strong><small>{song.artist}</small></div></div>)}</div>
+                    </div>
+                  )}
+
+                  {musicSection === "Music Matches" && (
+                    <div className="music-match-grid">{musicMatches.map((person) => <div className="music-match-card" key={person.username}><div className="music-match-avatar">{person.avatar}</div><h3>{person.name}</h3><span>{person.username}</span><div className="compatibility"><strong>{person.compatibility}%</strong><small>Music compatibility</small></div><p>{person.shared}</p><button>View profile</button></div>)}</div>
+                  )}
+
+                  {musicSection === "Trending" && (
+                    <div className="music-trending-list">{sampleSongs.map((song, index) => <div className="music-trending-song" key={song.title}><span className="music-trending-number">{index + 1}</span><span className="music-trending-emoji">{song.emoji}</span><div><strong>{song.title}</strong><small>{song.artist}</small></div><span className="music-genre">{song.genre}</span></div>)}</div>
+                  )}
+                </section>
+              )}
+
+              {/* NOTIFICATIONS */}
+
+              {activeTab === "Notifications" && (
+                <section className="notifications-page">
+                  <div className="notifications-header"><div><p className="eyebrow">YOUR ACTIVITY</p><h1>Notifications</h1><p>All the little things happening around your Vyra world.</p></div>{unreadCount > 0 && <button className="notification-mark-read" onClick={markAllNotificationsRead}>Mark all as read</button>}</div>
+                  <div className="notification-filter-bar">
+                    {notificationFilters.map((filter) => <button key={filter} className={`notification-filter ${notificationFilter === filter ? "active" : ""}`} onClick={() => setNotificationFilter(filter)}>{filter}{filter === "All" && unreadCount > 0 && <span className="notification-filter-count">{unreadCount}</span>}</button>)}
                   </div>
-                </div>
-                <button className="profile-edit-button">Edit profile</button>
-              </div>
-              <div className="profile-posts-empty">
-                <div>✿</div><h2>Your story starts here.</h2><p>Your posts will appear here when you share something.</p>
-              </div>
-            </section>
-          )}
+                  <div className="notification-list">
+                    {filteredNotifications.length > 0 ? filteredNotifications.map((notification) => {
+                      const isRead = readNotifications.includes(notification.id) || !notification.unread;
+                      return (
+                        <button className={`notification-card ${!isRead ? "unread" : ""}`} key={notification.id} onClick={() => markNotificationRead(notification.id)}>
+                          <div className="notification-avatar-wrap"><div className="notification-avatar">{notification.avatar}</div><div className={`notification-type-icon ${notification.type.toLowerCase()}`}>{getNotificationIcon(notification.type)}</div></div>
+                          <div className="notification-content"><div className="notification-line"><strong>{notification.user}</strong><span>{notification.username}</span></div><p>{notification.text}</p><span className="notification-time">{notification.time}</span></div>
+                          {notification.preview && <div className="notification-preview">{notification.preview}</div>}
+                          {!isRead && <span className="notification-unread-dot" />}
+                        </button>
+                      );
+                    }) : <div className="notification-empty"><div className="notification-empty-icon"><Bell size={28} /></div><h2>No {notificationFilter.toLowerCase()} yet</h2><p>When you get new {notificationFilter.toLowerCase()} notifications, they'll show up here.</p></div>}
+                  </div>
+                </section>
+              )}
 
-          {activeTab === "Messages" && (
-            <section className="messages-page">
-              <div className="messages-heading">
-                <p className="eyebrow">YOUR CONNECTIONS</p>
-                <h1>Messages</h1>
-                <p>Your DMs and group chats will live here.</p>
-              </div>
-              <div className="messages-empty">
-                <div className="messages-empty-art"><MessageCircle size={34} /></div>
-                <h2>Your conversations start here.</h2>
-                <p>When you connect with people, your chats will show up here.</p>
-              </div>
-            </section>
-          )}
-        </div>
-      </main>
+              {/* PROFILE */}
+
+              {activeTab === "Profile" && (
+                <section className="profile-page">
+                  <div className="profile-cover"><span>✧</span><span>✿</span><span>☁</span><span>✦</span></div>
+                  <div className="profile-card">
+                    <div className="profile-avatar">🌙</div>
+                    <div className="profile-details"><p className="eyebrow">YOUR LITTLE CORNER</p><h1>Luna ♡</h1><p>@luna.vyra</p><p className="profile-bio">just a girl with a playlist and a big imagination ♡</p><div className="profile-stats"><span><strong>42</strong> Posts</span><span><strong>1.2k</strong> Followers</span><span><strong>368</strong> Following</span></div></div>
+                    <button className="profile-edit-button">Edit Profile</button>
+                  </div>
+                  <div className="profile-posts-empty"><div>✧</div><h2>Your story starts here.</h2><p>Your posts will appear here when you share something.</p></div>
+                </section>
+              )}
+
+              {/* MESSAGES */}
+
+              {activeTab === "Messages" && (
+                <section className="messages-page">
+                  <div className="messages-heading"><p className="eyebrow">YOUR CONNECTIONS</p><h1>Messages</h1><p>Your DMs and group chats will live here.</p></div>
+                  <div className="messages-empty"><div className="messages-empty-art"><MessageCircle size={34} /></div><h2>Your conversations start here.</h2><p>When you connect with people, your chats will show up here.</p></div>
+                </section>
+              )}
+            </div>
+          </main>
+        </>
+      )}
     </div>
   );
 }
